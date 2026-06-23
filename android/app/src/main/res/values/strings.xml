@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AirMouse Pro</string>
+    <string name="accessibility_description">ڕێگە بە AirMouse Pro دەدات کلیک، سکڕۆڵ و گەڕانەوە جێبەجێ بکات بەبێ دەستلێدانی شاشە. هیچ زانیاریەکی کەسیت ناخوێنرێتەوە.</string>
+    <string name="accessibility_summary">کۆنترۆڵی شاشە بە ئاماژەی دەست</string>
+    <string name="notif_channel_name">خزمەتگوزاری گەشتیاری دەست</string>
+    <string name="notif_title">AirMouse Pro چالاکە</string>
+    <string name="notif_text">کێرسەری ئاسمانی کاردەکات — ئاماژە بدە بۆ کۆنترۆڵ.</string>
+</resources>
