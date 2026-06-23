@@ -7,9 +7,9 @@ class L {
   static const onbTitle1 = 'کێرسەری ئاسمانی';
   static const onbBody1 =
       'بەبێ دەستلێدانی شاشە، تەنها بە جوڵاندنی دەستت لەبەردەم کامێرا، کێرسەرەکە دەجوڵێت.';
-  static const onbTitle2 = 'سکڕۆڵ، لایک و کلیک';
+  static const onbTitle2 = 'سکڕۆڵ، کلیک و لایک';
   static const onbBody2 =
-      'گەورە+شەهادە سکڕۆڵ بۆ خوارێ، گەورە+قچک بۆ سەرەوە، گەورە+ناوەڕاست بۆ لایک، لەپی کراوە بۆ کلیک.';
+      'گەورە+شەهادە سکڕۆڵ بۆ خوارێ، گەورە+قچک بۆ سەرەوە، گەورە+ناوەڕاست بۆ کلیک، لەپی کراوە بۆ لایک.';
   static const onbTitle3 = 'ڕاگرتن و گەڕانەوە';
   static const onbBody3 =
       'گەورە+ئەنگوستیلە بۆ ڕاگرتن، و مستێک دروست بکە بۆ گەڕانەوە.';
@@ -56,21 +56,20 @@ class L {
   static const guideTitle = 'ڕێبەری کۆنترۆڵ بە ئاماژە';
   static const gPoint = 'جوڵاندنی کێرسەر';
   static const gPointDesc =
-      'تەنها دەستت بە ئاسوودەیی بجوڵێنە — کێرسەر دوای ناوەندی لەپت دەکەوێت. پێویست ناکات پەنجە ڕاست بکەیت.';
+      'پەنجەی شەهادە ڕاست بکەرەوە و دەستت بجوڵێنە — کێرسەر دوای سەری پەنجەکەت دەکەوێت.';
   static const gScrollDown = 'سکڕۆڵ بۆ خوارێ';
   static const gScrollDownDesc =
       'پەنجەی گەورە لەگەڵ پەنجەی شەهادە بلکێنە. ڕایبگرە بۆ بەردەوامبوون.';
   static const gScrollUp = 'سکڕۆڵ بۆ سەرەوە';
   static const gScrollUpDesc =
       'پەنجەی گەورە لەگەڵ پەنجەی قچک بلکێنە. ڕایبگرە بۆ بەردەوامبوون.';
-  static const gLike = 'لایک کردن';
-  static const gLikeDesc =
-      'پەنجەی گەورە لەگەڵ پەنجەی ناوەڕاست بلکێنە (دوو جار لێدان) لەسەر ئەو شتەی دەتەوێت لایکی بکەیت.';
+  static const gClick = 'کلیک';
+  static const gClickDesc = 'پەنجەی گەورە لەگەڵ پەنجەی ناوەڕاست بلکێنە.';
   static const gLong = 'ڕاگرتن (Long press)';
   static const gLongDesc = 'پەنجەی گەورە لەگەڵ پەنجەی ئەنگوستیلە بلکێنە.';
-  static const gClick = 'کلیک';
-  static const gClickDesc =
-      'لەپی کراوە — هەموو پەنجەکان ڕاست و فراوان بکەرەوە لەسەر ئەو شوێنەی دەتەوێت کلیکی لێبکەیت.';
+  static const gLike = 'لایک کردن';
+  static const gLikeDesc =
+      'لەپی کراوە — هەموو پەنجەکان ڕاست بکەرەوە لەسەر ئەو شتەی دەتەوێت لایکی بکەیت (دوو جار لێدان).';
   static const gBack = 'گەڕانەوە';
   static const gBackDesc = 'مستێک دروست بکە (هەموو پەنجەکان دابخە).';
 

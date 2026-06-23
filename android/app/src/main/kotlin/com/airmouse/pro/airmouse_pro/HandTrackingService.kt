@@ -47,7 +47,6 @@ class HandTrackingService : Service(), LifecycleOwner {
         private const val SCROLL_INTERVAL = 360L      // ms between repeated scrolls
         private const val BACK_COOLDOWN = 1000L
         private const val LIKE_COOLDOWN = 1200L
-        private const val CLICK_COOLDOWN = 500L
 
         @Volatile var isRunning = false; private set
 
@@ -79,7 +78,6 @@ class HandTrackingService : Service(), LifecycleOwner {
     private var lastScroll = 0L
     private var lastBack = 0L
     private var lastLike = 0L
-    private var lastClick = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -217,9 +215,8 @@ class HandTrackingService : Service(), LifecycleOwner {
                 }
             }
             GestureMapper.Action.CLICK -> {
-                if (lastAction != GestureMapper.Action.CLICK && now - lastClick >= CLICK_COOLDOWN) {
+                if (lastAction != GestureMapper.Action.CLICK) {
                     GestureAccessibilityService.tap(curX, curY)
-                    lastClick = now
                     buzz(22)
                 }
             }

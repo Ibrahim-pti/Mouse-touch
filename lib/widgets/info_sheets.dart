@@ -11,12 +11,12 @@ void showGuideSheet(BuildContext context) {
     title: L.guideTitle,
     child: Column(
       children: const [
-        _GuideRow('✋', L.gPoint, L.gPointDesc),
+        _GuideRow('👆', L.gPoint, L.gPointDesc),
         _GuideRow('🤏', L.gScrollDown, L.gScrollDownDesc),
         _GuideRow('🤏', L.gScrollUp, L.gScrollUpDesc),
-        _GuideRow('🤏', L.gLike, L.gLikeDesc),
+        _GuideRow('🤏', L.gClick, L.gClickDesc),
         _GuideRow('🤏', L.gLong, L.gLongDesc),
-        _GuideRow('🖐️', L.gClick, L.gClickDesc),
+        _GuideRow('🖐️', L.gLike, L.gLikeDesc),
         _GuideRow('✊', L.gBack, L.gBackDesc),
       ],
     ),

@@ -6,16 +6,15 @@ import kotlin.math.hypot
 /**
  * Pure logic that turns one hand's 21 landmarks into a discrete [Action].
  *
- * The cursor follows the PALM CENTRE, so the user just moves their whole hand
- * relaxed (no need to keep the index finger pointing). The thumb is the
- * "button bus": touching it to a fingertip selects an action.
+ * The cursor follows the INDEX FINGERTIP. The thumb is the "button bus":
+ * touching it to a fingertip selects an action.
  *
- *   move whole hand → cursor
+ *   index fingertip → cursor
  *   thumb + index   → SCROLL_DOWN
- *   thumb + middle  → LIKE  (double-tap)
+ *   thumb + middle  → CLICK
  *   thumb + ring    → LONG_PRESS
  *   thumb + pinky   → SCROLL_UP
- *   open palm       → CLICK  (all fingers spread)
+ *   open palm       → LIKE  (double-tap, all fingers spread)
  *   closed fist     → BACK
  *
  * Landmark indices (MediaPipe Hands):
@@ -27,7 +26,7 @@ object GestureMapper {
 
     data class Reading(
         val action: Action,
-        /** Palm-centre position, normalised 0..1 in the upright image. */
+        /** Index-fingertip position, normalised 0..1 in the upright image. */
         val cursorX: Float,
         val cursorY: Float,
     )
@@ -43,9 +42,8 @@ object GestureMapper {
             extended(8, 6), extended(12, 10), extended(16, 14), extended(20, 18)
         ).count { it }
 
-        // Palm centroid: wrist + the four finger knuckles. Stable while fingers move.
-        val cursorX = (lm[0].x() + lm[5].x() + lm[9].x() + lm[13].x() + lm[17].x()) / 5f
-        val cursorY = (lm[0].y() + lm[5].y() + lm[9].y() + lm[13].y() + lm[17].y()) / 5f
+        val cursorX = lm[8].x()
+        val cursorY = lm[8].y()
 
         val thumb = lm[4]
         val dIndex = dist(thumb, lm[8])
@@ -62,12 +60,12 @@ object GestureMapper {
 
         val action = when {
             isPinch && nearest == dIndex -> Action.SCROLL_DOWN
-            isPinch && nearest == dMiddle -> Action.LIKE
+            isPinch && nearest == dMiddle -> Action.CLICK
             isPinch && nearest == dRing -> Action.LONG_PRESS
             isPinch && nearest == dPinky -> Action.SCROLL_UP
             extendedCount == 0 -> Action.BACK
-            // Open palm (all four fingers spread, no pinch) → click.
-            extendedCount >= 4 -> Action.CLICK
+            // Open palm (all four fingers spread, no pinch) → like (double-tap).
+            extendedCount >= 4 -> Action.LIKE
             else -> Action.MOVE
         }
 
