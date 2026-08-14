@@ -127,7 +127,7 @@ class MainActivity : FlutterActivity() {
         Prefs.KEY_HAPTICS to Prefs.getBool(this, Prefs.KEY_HAPTICS, true),
         Prefs.KEY_BATTERY_SAVER to Prefs.getBool(this, Prefs.KEY_BATTERY_SAVER, true),
         Prefs.KEY_CONTROL_MODE to Prefs.getInt(this, Prefs.KEY_CONTROL_MODE, Prefs.MODE_BOTH),
-        Prefs.KEY_VOICE_CONTROL to Prefs.getBool(this, Prefs.KEY_VOICE_CONTROL, true)
+        Prefs.KEY_VOICE_CONTROL to Prefs.getBool(this, Prefs.KEY_VOICE_CONTROL, false)
     )
 
     private fun notificationsAllowed(): Boolean =

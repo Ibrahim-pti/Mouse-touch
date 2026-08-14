@@ -304,8 +304,13 @@ class HandTrackingService : Service(), LifecycleOwner {
             }
         }
 
-        val leftEyeScore = blinkLeft + squintLeft * 0.35f
-        val rightEyeScore = blinkRight + squintRight * 0.35f
+        val mirror = Prefs.getBool(this, Prefs.KEY_MIRROR, true)
+        val rawLeftScore = blinkLeft + squintLeft * 0.30f
+        val rawRightScore = blinkRight + squintRight * 0.30f
+
+        // In a selfie mirror reflection, the user's real left eye corresponds to the right side of the mirror
+        val userLeftEye = if (mirror) rawRightScore else rawLeftScore
+        val userRightEye = if (mirror) rawLeftScore else rawRightScore
 
         val now = SystemClock.uptimeMillis()
 
@@ -334,21 +339,35 @@ class HandTrackingService : Service(), LifecycleOwner {
         }
 
         if (isTrackingPaused) return
-        if (now - lastEyeActionTime < eyeCooldown) return
+        if (now - lastEyeActionTime < 450L) return
 
-        // Wink / Close Left Eye -> Scroll Down (Next Video ⬇️)
-        if (leftEyeScore > 0.42f && rightEyeScore < 0.36f) {
-            doScroll(down = true, now = now)
+        val eyeDiff = userLeftEye - userRightEye
+
+        // User closed / winked LEFT eye -> Scroll DOWN (Next video in TikTok/Reels ⬇️)
+        if (userLeftEye > 0.38f && eyeDiff > 0.16f) {
+            val speed = Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.48f)
+            val cx = screenW / 2f
+            val amount = (screenH * speed).coerceIn(screenH * 0.30f, screenH * 0.70f)
+            val startY = screenH * 0.72f
+            val endY = (startY - amount).coerceAtLeast(screenH * 0.15f)
+            GestureAccessibilityService.swipe(cx, startY, cx, endY, 190)
+
             lastEyeActionTime = now
-            buzz(22L)
-            Log.i(TAG, "Left Eye Wink: Scroll Down (score=$leftEyeScore)")
+            buzz(28L)
+            Log.i(TAG, "User LEFT eye closed -> Scrolled Down (L=$userLeftEye, R=$userRightEye)")
         }
-        // Wink / Close Right Eye -> Scroll Up (Previous Video ⬆️)
-        else if (rightEyeScore > 0.42f && leftEyeScore < 0.36f) {
-            doScroll(down = false, now = now)
+        // User closed / winked RIGHT eye -> Scroll UP (Previous video ⬆️)
+        else if (userRightEye > 0.38f && -eyeDiff > 0.16f) {
+            val speed = Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.48f)
+            val cx = screenW / 2f
+            val amount = (screenH * speed).coerceIn(screenH * 0.30f, screenH * 0.70f)
+            val startY = screenH * 0.28f
+            val endY = (startY + amount).coerceAtMost(screenH * 0.85f)
+            GestureAccessibilityService.swipe(cx, startY, cx, endY, 190)
+
             lastEyeActionTime = now
-            buzz(22L)
-            Log.i(TAG, "Right Eye Wink: Scroll Up (score=$rightEyeScore)")
+            buzz(28L)
+            Log.i(TAG, "User RIGHT eye closed -> Scrolled Up (L=$userLeftEye, R=$userRightEye)")
         }
     }
 

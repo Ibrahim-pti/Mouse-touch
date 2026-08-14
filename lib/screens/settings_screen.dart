@@ -33,7 +33,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _mirror = true;
   bool _haptics = true;
   bool _batterySaver = true;
-  bool _voiceControl = true;
+  bool _voiceControl = false;
   int _controlMode = 2;
   bool _loaded = false;
 
@@ -54,7 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _mirror = p[_kMirror] == true;
       _haptics = p[_kHaptics] != false;
       _batterySaver = p[_kBatterySaver] != false;
-      _voiceControl = p[_kVoiceControl] != false;
+      _voiceControl = p[_kVoiceControl] == true;
       _controlMode = (p[_kControlMode] as num?)?.toInt() ?? 2;
       _loaded = true;
     });
