@@ -11,10 +11,10 @@ import kotlin.math.hypot
  *
  *   index fingertip → cursor
  *   thumb + index   → SCROLL_DOWN
- *   thumb + middle  → CLICK
+ *   thumb + middle  → LIKE  (double-tap → likes posts on TikTok/Instagram)
  *   thumb + ring    → LONG_PRESS
  *   thumb + pinky   → SCROLL_UP
- *   open palm       → LIKE  (double-tap, all fingers spread)
+ *   open palm       → CLICK (all fingers spread)
  *   closed fist     → BACK
  *
  * Landmark indices (MediaPipe Hands):
@@ -60,12 +60,12 @@ object GestureMapper {
 
         val action = when {
             isPinch && nearest == dIndex -> Action.SCROLL_DOWN
-            isPinch && nearest == dMiddle -> Action.CLICK
+            isPinch && nearest == dMiddle -> Action.LIKE
             isPinch && nearest == dRing -> Action.LONG_PRESS
             isPinch && nearest == dPinky -> Action.SCROLL_UP
             extendedCount == 0 -> Action.BACK
-            // Open palm (all four fingers spread, no pinch) → like (double-tap).
-            extendedCount >= 4 -> Action.LIKE
+            // Open palm (all four fingers spread, no pinch) → single click.
+            extendedCount >= 4 -> Action.CLICK
             else -> Action.MOVE
         }
 
