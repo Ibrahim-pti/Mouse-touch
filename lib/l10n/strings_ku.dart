@@ -23,8 +23,6 @@ class L {
       'بۆ کارکردنی تەواو، ئەم ڕێگەپێدانانە پێویستن. هیچ زانیاریەکی کەسیت کۆناکرێتەوە.';
   static const permCamera = 'کامێرا';
   static const permCameraDesc = 'بۆ ناسینەوەی ئاماژەی دەست و چاو. هیچ ڤیدیۆیەک هەڵناگیرێت.';
-  static const permMicrophone = 'مایکرۆفۆن (فەرمانی دەنگ)';
-  static const permMicrophoneDesc = 'بۆ گوێگرتن لە فەرمانە دەنگییەکان بۆ کردنەوەی ئەپەکان و کۆنترۆڵ.';
   static const permOverlay = 'پیشاندان لەسەر ئەپەکان';
   static const permOverlayDesc = 'بۆ پیشاندانی کێرسەر لەسەر هەموو ئەپەکان.';
   static const permAccessibility = 'خزمەتگوزاری گەشتیاری';
@@ -39,7 +37,7 @@ class L {
   // Home
   static const homeStart = 'دەستپێکردنی کۆنترۆڵ';
   static const homeStop = 'وەستاندن';
-  static const homeActive = 'چالاکە — دەست/چاو/دەنگ ئامادەیە';
+  static const homeActive = 'چالاکە — دەست و چاو ئامادەیە';
   static const homeInactive = 'ناچالاکە';
   static const homeNeedPerms = 'سەرەتا ڕێگەپێدانەکان تەواو بکە';
   static const homeGuide = 'ڕێنمایی ئاماژەکان';
@@ -61,32 +59,29 @@ class L {
   static const modeBoth = 'دەست + چاو ⚡';
 
   // Gestures guide
-  static const guideTitle = 'ڕێبەری کۆنترۆڵ بە دەست، چاو و دەنگ';
+  static const guideTitle = 'ڕێبەری کۆنترۆڵ بە دەست و چاو';
   static const gPoint = 'جوڵاندنی کێرسەر';
   static const gPointDesc =
       'پەنجەی شەهادە ڕاست بکەرەوە و دەستت بجوڵێنە — کێرسەر دوای سەری پەنجەکەت دەکەوێت.';
   static const gLike = 'لایکی تیکتۆک و ئینستاگرام';
   static const gLikeDesc =
-      'سەری پەنجەی گەورە لەگەڵ پەنجەی ناوەڕاست بلکێنە ❤️ (یان بڵێ «لایک»).';
+      'سەری پەنجەی گەورە لەگەڵ پەنجەی ناوەڕاست بلکێنە ❤️ (دوو لێدانی ڕاستەقینە لێدەدات).';
   static const gScrollDown = 'سکڕۆڵ بۆ خوارێ (تیکتۆک/ڕیڵز)';
   static const gScrollDownDesc =
-      'پەنجەی گەورە و شەهادە بلکێنە ⬇️ (یان چاوی چەپ دابخە یان بڵێ «خوارەوە»).';
+      'پەنجەی گەورە و شەهادە بلکێنە ⬇️ (یان چاوی چەپت دابخە 😉).';
   static const gScrollUp = 'سکڕۆڵ بۆ سەرەوە';
   static const gScrollUpDesc =
-      'پەنجەی گەورە و قچک بلکێنە ⬆️ (یان چاوی ڕاست دابخە یان بڵێ «سەرەوە»).';
+      'پەنجەی گەورە و قچک بلکێنە ⬆️ (یان چاوی ڕاستت دابخە 😉).';
   static const gSwipe = 'سویپی ئاسۆیی (وێنە و تاب)';
   static const gSwipeDesc =
-      'پەنجەی گەورە و ئەنگوستیلە بلکێنە ↔️ (یان بڵێ «سویپ»).';
-  static const gVoice = 'فەرمانی دەنگی بۆ ئەپەکان';
-  static const gVoiceDesc =
-      'بڵێ «تیکتۆک بکەوە»، «ئینستاگرام بکەوە»، «یوتیوب بکەوە»، «ڕەسم بگرە»، «ماڵەوە».';
+      'پەنجەی گەورە و ئەنگوستیلە بلکێنە ↔️ بۆ گۆڕینی وێنەی ئەلبووم یان تابەکان.';
   static const gPause = 'ڕاگرتنی کاتی (Pause / Resume)';
   static const gPauseDesc =
-      'هەردوو چاوت بۆ ماوەی ١ چرکە دابخە (یان بڵێ «بوەستە»).';
+      'هەردوو چاوت بۆ ماوەی ١.٢ چرکە دابخە بۆ وەستاندنی کاتی و دەستپێکردنەوەی کۆنترۆڵ.';
   static const gClick = 'کلیک کردن';
   static const gClickDesc = 'لەپی دەستت بە تەواوی بکەرەوە 🖐️ لەسەر هەر دوگمەیەک.';
   static const gBack = 'گەڕانەوە (Back)';
-  static const gBackDesc = 'مشتێک دروست بکە ✊ بۆ دەرچوون یان بڵێ «گەڕانەوە».';
+  static const gBackDesc = 'مشتێک دروست بکە ✊ بۆ دەرچوون یان گەڕانەوە.';
 
   // Settings
   static const setTitle = 'ڕێکخستنەکان';
@@ -104,16 +99,13 @@ class L {
   static const setBatterySaver = 'پاراستنی پاتری و ساردکردنەوە (Battery Saver)';
   static const setBatterySaverDesc =
       'کەمکردنەوەی بەکارهێنانی وزەی پاتری و CPU ئەگەر بۆ ١٥ چرکە دەست دیار نەبێت.';
-  static const setVoiceControl = 'کۆنترۆڵ بە فەرمانی دەنگ (Voice Commands)';
-  static const setVoiceControlDesc =
-      'گوێگرتن لە فەرمانە دەنگییەکان بۆ کردنەوەی ئەپەکان، لایک و سکڕۆڵ.';
 
   // Privacy
   static const privacyTitle = 'سیاسەتی تایبەتمەندی';
   static const privacyIntro = 'بەڕێز بەکارهێنەر،';
-  static const privacyCamTitle = '١. ڕێگەی کامێرا و دەنگ';
+  static const privacyCamTitle = '١. ڕێگەی کامێرا';
   static const privacyCamBody =
-      'AirMouse Pro کامێرا تەنها بۆ ناسینەوەی ئاماژەی دەست بەکاردەهێنێت. هیچ ڤیدیۆ یان وێنەیەک هەڵناگیرێت و نانێردرێت.';
+      'AirMouse Pro کامێرا تەنها بۆ ناسینەوەی ئاماژەی دەست و چاو بەکاردەهێنێت. هیچ ڤیدیۆ یان وێنەیەک هەڵناگیرێت و نانێردرێت.';
   static const privacyA11yTitle = '٢. ڕێگەی خزمەتگوزاری گەشتیاری';
   static const privacyA11yBody =
       'AirMouse Pro خزمەتگوزاری گەشتیاری بەکاردەهێنێت بۆ یارمەتیدانی بەکارهێنەرانی خاوەن سنووری جوڵە. ئەمە پێویستە بۆ گۆڕینی ئاماژەکان بۆ کردارەکانی سیستەم وەک «کلیک» و «سکڕۆڵ». هیچ داتایەکی کەسی ناخوێنینەوە، کۆناکەینەوە و ناینێرین.';

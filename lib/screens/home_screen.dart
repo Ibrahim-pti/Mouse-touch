@@ -530,16 +530,6 @@ class _HomeScreenState extends State<HomeScreen>
           },
         ),
         PermissionTile(
-          icon: Icons.mic_rounded,
-          title: L.permMicrophone,
-          desc: L.permMicrophoneDesc,
-          granted: _status.microphone,
-          onFix: () async {
-            await NativeBridge.instance.requestMicrophone();
-            _refresh();
-          },
-        ),
-        PermissionTile(
           icon: Icons.layers_rounded,
           title: L.permOverlay,
           desc: L.permOverlayDesc,

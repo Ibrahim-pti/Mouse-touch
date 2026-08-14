@@ -23,7 +23,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static const _kHaptics = 'haptics';
   static const _kBatterySaver = 'battery_saver';
   static const _kControlMode = 'control_mode';
-  static const _kVoiceControl = 'voice_control';
 
   double _sensitivity = 1.3;
   double _smoothing = 0.35;
@@ -33,7 +32,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _mirror = true;
   bool _haptics = true;
   bool _batterySaver = true;
-  bool _voiceControl = false;
   int _controlMode = 2;
   bool _loaded = false;
 
@@ -54,7 +52,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _mirror = p[_kMirror] == true;
       _haptics = p[_kHaptics] != false;
       _batterySaver = p[_kBatterySaver] != false;
-      _voiceControl = p[_kVoiceControl] == true;
       _controlMode = (p[_kControlMode] as num?)?.toInt() ?? 2;
       _loaded = true;
     });
@@ -139,16 +136,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onCommit: () => _set(_kScrollSpeed, _scrollSpeed),
                 ),
                 const SizedBox(height: 16),
-                _groupHeader('تایبەتمەندییە گشتییەکان، دەنگ و وزە', Icons.settings_suggest_rounded),
-                _switchCard(
-                  title: L.setVoiceControl,
-                  desc: L.setVoiceControlDesc,
-                  value: _voiceControl,
-                  onChange: (v) {
-                    setState(() => _voiceControl = v);
-                    _set(_kVoiceControl, v);
-                  },
-                ),
+                _groupHeader('تایبەتمەندییە گشتییەکان و وزە', Icons.settings_suggest_rounded),
                 _switchCard(
                   title: L.setBatterySaver,
                   desc: L.setBatterySaverDesc,

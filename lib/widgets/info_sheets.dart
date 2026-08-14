@@ -15,7 +15,6 @@ void showGuideSheet(BuildContext context) {
         _GuideRow('⬇️', L.gScrollDown, L.gScrollDownDesc, AppColors.accent),
         _GuideRow('⬆️', L.gScrollUp, L.gScrollUpDesc, AppColors.accent),
         _GuideRow('↔️', L.gSwipe, L.gSwipeDesc, AppColors.accentAlt),
-        _GuideRow('🎙️', L.gVoice, L.gVoiceDesc, AppColors.secondary),
         _GuideRow('👁️', L.gPause, L.gPauseDesc, AppColors.warning),
         _GuideRow('🖐️', L.gClick, L.gClickDesc, AppColors.success),
         _GuideRow('✊', L.gBack, L.gBackDesc, AppColors.danger),

@@ -63,7 +63,6 @@ class HandTrackingService : Service(), LifecycleOwner {
     private lateinit var overlay: CursorOverlay
     private var helper: HandLandmarkerHelper? = null
     private var faceHelper: FaceLandmarkerHelper? = null
-    private var voiceCommander: VoiceCommander? = null
     private var cameraProvider: ProcessCameraProvider? = null
     private var vibrator: Vibrator? = null
 
@@ -136,39 +135,6 @@ class HandTrackingService : Service(), LifecycleOwner {
             onResult = { result, _, _ -> main.post { safeOnFace(result) } },
             onError = { msg -> Log.e(TAG, "MediaPipe Face: $msg") }
         ).also { it.setup() }
-
-        // Voice Command Assistant
-        val voiceEnabled = Prefs.getBool(this, Prefs.KEY_VOICE_CONTROL, true)
-        val hasMic = androidx.core.content.ContextCompat.checkSelfPermission(
-            this, android.Manifest.permission.RECORD_AUDIO
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-
-        if (voiceEnabled && hasMic) {
-            voiceCommander = VoiceCommander(
-                context = this,
-                onScroll = { down -> doScroll(down = down, now = SystemClock.uptimeMillis()) },
-                onLike = {
-                    val tapX = curX.coerceIn(screenW * 0.15f, screenW * 0.85f)
-                    val tapY = curY.coerceIn(screenH * 0.20f, screenH * 0.80f)
-                    GestureAccessibilityService.doubleTap(tapX, tapY)
-                    overlay.triggerLikeEffect()
-                    buzz(55)
-                },
-                onSwipe = {
-                    GestureAccessibilityService.swipeLeft(screenW, screenH)
-                    buzz(35)
-                },
-                onPauseToggle = { paused ->
-                    isTrackingPaused = paused
-                    overlay.setSleeping(paused)
-                    buzz(if (paused) 80L else 40L)
-                },
-                onFeedback = { _ ->
-                    buzz(20L)
-                }
-            ).also { it.start() }
-            Log.i(TAG, "VoiceCommander active")
-        }
 
         startCamera()
     }
@@ -586,7 +552,6 @@ class HandTrackingService : Service(), LifecycleOwner {
         try { cameraProvider?.unbindAll() } catch (_: Exception) {}
         helper?.close(); helper = null
         faceHelper?.close(); faceHelper = null
-        voiceCommander?.stop(); voiceCommander = null
         if (::overlay.isInitialized) overlay.hide()
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -598,7 +563,6 @@ class HandTrackingService : Service(), LifecycleOwner {
         try { cameraProvider?.unbindAll() } catch (_: Exception) {}
         helper?.close(); helper = null
         faceHelper?.close(); faceHelper = null
-        voiceCommander?.stop(); voiceCommander = null
         if (::overlay.isInitialized) overlay.hide()
         cameraExecutor.shutdown()
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
