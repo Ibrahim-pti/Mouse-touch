@@ -310,7 +310,7 @@ class HandTrackingService : Service(), LifecycleOwner {
         val eyeDiff = userLeftEye - userRightEye
 
         // User closed / winked LEFT eye -> Scroll DOWN (Next video in TikTok/Reels ⬇️)
-        if (userLeftEye > 0.38f && eyeDiff > 0.16f) {
+        if (userLeftEye > 0.35f && eyeDiff > 0.14f) {
             val speed = Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.48f)
             val cx = screenW / 2f
             val amount = (screenH * speed).coerceIn(screenH * 0.30f, screenH * 0.70f)
@@ -319,11 +319,11 @@ class HandTrackingService : Service(), LifecycleOwner {
             GestureAccessibilityService.swipe(cx, startY, cx, endY, 190)
 
             lastEyeActionTime = now
-            buzz(28L)
-            Log.i(TAG, "User LEFT eye closed -> Scrolled Down (L=$userLeftEye, R=$userRightEye)")
+            buzz(35L)
+            Log.i(TAG, "User LEFT eye closed -> Scrolled Down (L=$userLeftEye, R=$userRightEye, diff=$eyeDiff)")
         }
         // User closed / winked RIGHT eye -> Scroll UP (Previous video ⬆️)
-        else if (userRightEye > 0.38f && -eyeDiff > 0.16f) {
+        else if (userRightEye > 0.35f && -eyeDiff > 0.14f) {
             val speed = Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.48f)
             val cx = screenW / 2f
             val amount = (screenH * speed).coerceIn(screenH * 0.30f, screenH * 0.70f)
@@ -332,8 +332,8 @@ class HandTrackingService : Service(), LifecycleOwner {
             GestureAccessibilityService.swipe(cx, startY, cx, endY, 190)
 
             lastEyeActionTime = now
-            buzz(28L)
-            Log.i(TAG, "User RIGHT eye closed -> Scrolled Up (L=$userLeftEye, R=$userRightEye)")
+            buzz(35L)
+            Log.i(TAG, "User RIGHT eye closed -> Scrolled Up (L=$userLeftEye, R=$userRightEye, diff=$eyeDiff)")
         }
     }
 
