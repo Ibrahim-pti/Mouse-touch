@@ -213,6 +213,8 @@ class HandTrackingService : Service(), LifecycleOwner {
     private var lastHandDetectedTime = SystemClock.uptimeMillis()
     private var isInPowerSaveMode = false
     private var lastPowerSaveFrameTime = 0L
+    private var lastProcessTime = 0L
+    private val minFrameInterval = 28L // Target smooth ~35 FPS to prevent UI thread drops
     private val powerSaveIdleTimeout = 15000L // 15 seconds idle
     private val powerSaveFrameInterval = 250L // 4 FPS low-power scanning
 
@@ -228,6 +230,13 @@ class HandTrackingService : Service(), LifecycleOwner {
                     return
                 }
                 lastPowerSaveFrameTime = now
+            } else {
+                // Prevent camera pipeline from overloading CPU
+                if (now - lastProcessTime < minFrameInterval) {
+                    image.close()
+                    return
+                }
+                lastProcessTime = now
             }
 
             val rotation = image.imageInfo.rotationDegrees
@@ -272,22 +281,31 @@ class HandTrackingService : Service(), LifecycleOwner {
 
         var blinkLeft = 0f
         var blinkRight = 0f
+        var squintLeft = 0f
+        var squintRight = 0f
 
         for (item in shapeList) {
             if (item is com.google.mediapipe.tasks.components.containers.Category) {
                 when (item.categoryName()) {
                     "eyeBlinkLeft" -> blinkLeft = item.score()
                     "eyeBlinkRight" -> blinkRight = item.score()
+                    "eyeSquintLeft" -> squintLeft = item.score()
+                    "eyeSquintRight" -> squintRight = item.score()
                 }
             } else if (item is com.google.mediapipe.tasks.components.containers.Classifications) {
                 for (c in item.categories()) {
                     when (c.categoryName()) {
                         "eyeBlinkLeft" -> blinkLeft = c.score()
                         "eyeBlinkRight" -> blinkRight = c.score()
+                        "eyeSquintLeft" -> squintLeft = c.score()
+                        "eyeSquintRight" -> squintRight = c.score()
                     }
                 }
             }
         }
+
+        val leftEyeScore = blinkLeft + squintLeft * 0.35f
+        val rightEyeScore = blinkRight + squintRight * 0.35f
 
         val now = SystemClock.uptimeMillis()
 
@@ -298,11 +316,11 @@ class HandTrackingService : Service(), LifecycleOwner {
             overlay.setSleeping(false)
         }
 
-        // Double Eye Blink & Hold for 1.0 second -> Toggle Pause / Resume
+        // Both eyes closed & held for > 1.2s -> Toggle Pause / Resume
         if (blinkLeft > 0.65f && blinkRight > 0.65f) {
             if (doubleBlinkStartTime == 0L) {
                 doubleBlinkStartTime = now
-            } else if (now - doubleBlinkStartTime > 1000L && now - lastEyeActionTime > 1500L) {
+            } else if (now - doubleBlinkStartTime > 1200L && now - lastEyeActionTime > 1500L) {
                 isTrackingPaused = !isTrackingPaused
                 overlay.setSleeping(isTrackingPaused)
                 buzz(if (isTrackingPaused) 80L else 40L)
@@ -318,19 +336,19 @@ class HandTrackingService : Service(), LifecycleOwner {
         if (isTrackingPaused) return
         if (now - lastEyeActionTime < eyeCooldown) return
 
-        // Wink Left Eye -> Scroll Down (Next TikTok / Reel)
-        if (blinkLeft > 0.55f && blinkRight < 0.35f) {
+        // Wink / Close Left Eye -> Scroll Down (Next Video ⬇️)
+        if (leftEyeScore > 0.42f && rightEyeScore < 0.36f) {
             doScroll(down = true, now = now)
             lastEyeActionTime = now
-            buzz(20L)
-            Log.i(TAG, "Wink Left: Scroll Down")
+            buzz(22L)
+            Log.i(TAG, "Left Eye Wink: Scroll Down (score=$leftEyeScore)")
         }
-        // Wink Right Eye -> Scroll Up (Previous TikTok / Reel)
-        else if (blinkRight > 0.55f && blinkLeft < 0.35f) {
+        // Wink / Close Right Eye -> Scroll Up (Previous Video ⬆️)
+        else if (rightEyeScore > 0.42f && leftEyeScore < 0.36f) {
             doScroll(down = false, now = now)
             lastEyeActionTime = now
-            buzz(20L)
-            Log.i(TAG, "Wink Right: Scroll Up")
+            buzz(22L)
+            Log.i(TAG, "Right Eye Wink: Scroll Up (score=$rightEyeScore)")
         }
     }
 

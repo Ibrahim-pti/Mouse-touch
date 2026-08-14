@@ -34,6 +34,7 @@ class VoiceCommander(
     private val handler = Handler(Looper.getMainLooper())
     private var isListening = false
     private var isDestroyed = false
+    private var recognitionIntent: Intent? = null
 
     fun start() {
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
@@ -41,12 +42,16 @@ class VoiceCommander(
             return
         }
         isDestroyed = false
-        handler.post { initAndListen() }
+        handler.post {
+            setupRecognizer()
+            startListeningInternal()
+        }
     }
 
     fun stop() {
         isDestroyed = true
         isListening = false
+        handler.removeCallbacksAndMessages(null)
         handler.post {
             try {
                 recognizer?.stopListening()
@@ -57,7 +62,7 @@ class VoiceCommander(
         }
     }
 
-    private fun initAndListen() {
+    private fun setupRecognizer() {
         if (isDestroyed) return
         try {
             recognizer?.destroy()
@@ -73,12 +78,16 @@ class VoiceCommander(
 
                     override fun onEndOfSpeech() {
                         isListening = false
-                        scheduleRestart(250L)
                     }
 
                     override fun onError(error: Int) {
                         isListening = false
-                        scheduleRestart(400L)
+                        val delay = when (error) {
+                            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> 700L
+                            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> 1500L
+                            else -> 1200L
+                        }
+                        scheduleRestart(delay)
                     }
 
                     override fun onResults(results: Bundle?) {
@@ -89,7 +98,7 @@ class VoiceCommander(
                                 if (processCommand(text.lowercase().trim())) break
                             }
                         }
-                        scheduleRestart(250L)
+                        scheduleRestart(600L)
                     }
 
                     override fun onPartialResults(partialResults: Bundle?) {
@@ -97,7 +106,7 @@ class VoiceCommander(
                         if (!matches.isNullOrEmpty()) {
                             for (text in matches) {
                                 if (processCommand(text.lowercase().trim())) {
-                                    recognizer?.stopListening()
+                                    try { recognizer?.stopListening() } catch (_: Exception) {}
                                     break
                                 }
                             }
@@ -108,14 +117,27 @@ class VoiceCommander(
                 })
             }
 
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            recognitionIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 2)
             }
-            recognizer?.startListening(intent)
         } catch (e: Exception) {
-            Log.e(TAG, "initAndListen error", e)
+            Log.e(TAG, "setupRecognizer error", e)
+        }
+    }
+
+    private fun startListeningInternal() {
+        if (isDestroyed) return
+        val rec = recognizer ?: return
+        val intent = recognitionIntent ?: return
+        try {
+            if (!isListening) {
+                rec.startListening(intent)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "startListening failed, recreating recognizer", e)
+            setupRecognizer()
             scheduleRestart(1000L)
         }
     }
@@ -125,7 +147,7 @@ class VoiceCommander(
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({
             if (!isDestroyed && !isListening) {
-                initAndListen()
+                startListeningInternal()
             }
         }, delayMs)
     }
