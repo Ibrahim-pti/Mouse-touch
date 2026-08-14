@@ -21,6 +21,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static const _kScrollSpeed = 'scroll_speed';
   static const _kMirror = 'mirror';
   static const _kHaptics = 'haptics';
+  static const _kBatterySaver = 'battery_saver';
 
   double _sensitivity = 1.3;
   double _smoothing = 0.35;
@@ -29,6 +30,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   double _scrollSpeed = 0.48;
   bool _mirror = true;
   bool _haptics = true;
+  bool _batterySaver = true;
   bool _loaded = false;
 
   @override
@@ -47,6 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _scrollSpeed = _d(p[_kScrollSpeed], 0.48);
       _mirror = p[_kMirror] == true;
       _haptics = p[_kHaptics] != false;
+      _batterySaver = p[_kBatterySaver] != false;
       _loaded = true;
     });
   }
@@ -127,7 +130,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onCommit: () => _set(_kScrollSpeed, _scrollSpeed),
                 ),
                 const SizedBox(height: 16),
-                _groupHeader('تایبەتمەندییە گشتییەکان', Icons.settings_suggest_rounded),
+                _groupHeader('تایبەتمەندییە گشتییەکان و وزە', Icons.settings_suggest_rounded),
+                _switchCard(
+                  title: L.setBatterySaver,
+                  desc: L.setBatterySaverDesc,
+                  value: _batterySaver,
+                  onChange: (v) {
+                    setState(() => _batterySaver = v);
+                    _set(_kBatterySaver, v);
+                  },
+                ),
                 _switchCard(
                   title: L.setMirror,
                   desc: L.setMirrorDesc,

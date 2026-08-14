@@ -86,6 +86,9 @@ class L {
   static const setMirror = 'پێچەوانەکردنی ئاسۆیی';
   static const setMirrorDesc = 'ئەگەر جوڵە پێچەوانە بوو، ئەمە بگۆڕە.';
   static const setHaptics = 'لەرینەوە لەکاتی کردار';
+  static const setBatterySaver = 'پاراستنی پاتری و ساردکردنەوە (Battery Saver)';
+  static const setBatterySaverDesc =
+      'کەمکردنەوەی بەکارهێنانی وزەی پاتری و CPU ئەگەر بۆ ١٥ چرکە دەست دیار نەبێت.';
 
   // Privacy
   static const privacyTitle = 'سیاسەتی تایبەتمەندی';

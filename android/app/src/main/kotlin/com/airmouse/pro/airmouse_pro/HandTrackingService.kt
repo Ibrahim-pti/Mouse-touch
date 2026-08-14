@@ -158,8 +158,27 @@ class HandTrackingService : Service(), LifecycleOwner {
         }, androidx.core.content.ContextCompat.getMainExecutor(this))
     }
 
+    // battery saver & idle management
+    private var lastHandDetectedTime = SystemClock.uptimeMillis()
+    private var isInPowerSaveMode = false
+    private var lastPowerSaveFrameTime = 0L
+    private val powerSaveIdleTimeout = 15000L // 15 seconds idle
+    private val powerSaveFrameInterval = 250L // 4 FPS low-power scanning
+
     private fun analyzeFrame(image: ImageProxy) {
         try {
+            val now = SystemClock.uptimeMillis()
+            val batterySaverEnabled = Prefs.getBool(this, Prefs.KEY_BATTERY_SAVER, true)
+
+            // When idle for >15s, throttle frame analysis to 4 FPS to reduce CPU heat and save battery!
+            if (batterySaverEnabled && isInPowerSaveMode) {
+                if (now - lastPowerSaveFrameTime < powerSaveFrameInterval) {
+                    image.close()
+                    return
+                }
+                lastPowerSaveFrameTime = now
+            }
+
             val rotation = image.imageInfo.rotationDegrees
             val mirror = Prefs.getBool(this, Prefs.KEY_MIRROR, true)
             val raw = image.toBitmap()
@@ -194,18 +213,33 @@ class HandTrackingService : Service(), LifecycleOwner {
             action == GestureMapper.Action.LONG_PRESS
 
     private fun onHand(result: HandLandmarkerResult) {
+        val now = SystemClock.uptimeMillis()
+
         if (result.landmarks().isEmpty()) {
             lastAction = GestureMapper.Action.NONE
             hasCursor = false
             overlay.setAction(GestureMapper.Action.NONE)
+
+            val batterySaverEnabled = Prefs.getBool(this, Prefs.KEY_BATTERY_SAVER, true)
+            if (batterySaverEnabled && !isInPowerSaveMode && now - lastHandDetectedTime > powerSaveIdleTimeout) {
+                isInPowerSaveMode = true
+                overlay.setSleeping(true)
+                Log.i(TAG, "Battery Saver: Activated (idle for 15s)")
+            }
             return
+        }
+
+        // Hand is detected: update timestamp and wake up from power save immediately!
+        lastHandDetectedTime = now
+        if (isInPowerSaveMode) {
+            isInPowerSaveMode = false
+            overlay.setSleeping(false)
+            Log.i(TAG, "Battery Saver: Hand detected, restored to 100% full speed")
         }
 
         val pinchThreshold = Prefs.getFloat(this, Prefs.KEY_PINCH, 0.065f)
         val r = GestureMapper.analyse(result.landmarks()[0], pinchThreshold)
         moveCursor(r.cursorX, r.cursorY)
-
-        val now = SystemClock.uptimeMillis()
 
         // Detect when user releases a pinch (e.g. after liking or scrolling).
         // Opening fingers back up often looks like an open palm (CLICK) or fist (BACK)

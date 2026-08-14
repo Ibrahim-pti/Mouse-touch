@@ -79,6 +79,10 @@ class CursorOverlay(private val context: Context) {
         cursorView?.setAction(action)
     }
 
+    fun setSleeping(sleeping: Boolean) {
+        cursorView?.setSleeping(sleeping)
+    }
+
     fun triggerLikeEffect() {
         cursorView?.triggerLikeEffect()
     }
@@ -107,12 +111,14 @@ class CursorOverlay(private val context: Context) {
     private class CursorView(context: Context) : View(context) {
         var radius = 18f
         private var currentAction = GestureMapper.Action.NONE
+        private var isSleeping = false
         private var likeAnimProgress = 0f
         private var clickAnimProgress = 0f
 
         private val brandColor = Color.parseColor("#635BFF")
         private val likeColor = Color.parseColor("#FF2D55")
         private val scrollColor = Color.parseColor("#00E676")
+        private val sleepColor = Color.parseColor("#64748B") // Muted sleep color
 
         private val core = Paint(Paint.ANTI_ALIAS_FLAG)
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -127,6 +133,13 @@ class CursorOverlay(private val context: Context) {
         fun setAction(action: GestureMapper.Action) {
             if (currentAction != action) {
                 currentAction = action
+                invalidate()
+            }
+        }
+
+        fun setSleeping(sleeping: Boolean) {
+            if (isSleeping != sleeping) {
+                isSleeping = sleeping
                 invalidate()
             }
         }
@@ -158,6 +171,23 @@ class CursorOverlay(private val context: Context) {
         override fun onDraw(canvas: Canvas) {
             val cx = width / 2f
             val cy = height / 2f
+
+            if (isSleeping) {
+                // Dormant battery-saver mode: subtle translucent breathing indicator
+                glow.color = sleepColor
+                glow.alpha = 25
+                canvas.drawCircle(cx, cy, radius * 0.75f, glow)
+
+                core.color = sleepColor
+                core.alpha = 120
+                canvas.drawCircle(cx, cy, radius * 0.30f, core)
+
+                ring.color = Color.WHITE
+                ring.alpha = 100
+                ring.strokeWidth = radius * 0.08f
+                canvas.drawCircle(cx, cy, radius * 0.55f, ring)
+                return
+            }
 
             val activeColor = when (currentAction) {
                 GestureMapper.Action.LIKE -> likeColor

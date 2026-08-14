@@ -106,7 +106,8 @@ class MainActivity : FlutterActivity() {
         Prefs.KEY_CURSOR_SIZE to Prefs.getFloat(this, Prefs.KEY_CURSOR_SIZE, 30f),
         Prefs.KEY_SCROLL_SPEED to Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.45f),
         Prefs.KEY_MIRROR to Prefs.getBool(this, Prefs.KEY_MIRROR, true),
-        Prefs.KEY_HAPTICS to Prefs.getBool(this, Prefs.KEY_HAPTICS, true)
+        Prefs.KEY_HAPTICS to Prefs.getBool(this, Prefs.KEY_HAPTICS, true),
+        Prefs.KEY_BATTERY_SAVER to Prefs.getBool(this, Prefs.KEY_BATTERY_SAVER, true)
     )
 
     private fun notificationsAllowed(): Boolean =
