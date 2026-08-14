@@ -59,12 +59,19 @@ class HandLandmarkerHelper(
         }
     }
 
+    private var lastTimestamp = 0L
+
     /** Push one already-upright, already-mirrored RGBA bitmap into the graph. */
     fun detect(bitmap: Bitmap) {
         val lm = landmarker ?: return
+        var now = SystemClock.uptimeMillis()
+        if (now <= lastTimestamp) {
+            now = lastTimestamp + 1L
+        }
+        lastTimestamp = now
         val mpImage: MPImage = BitmapImageBuilder(bitmap).build()
         try {
-            lm.detectAsync(mpImage, SystemClock.uptimeMillis())
+            lm.detectAsync(mpImage, now)
         } catch (e: Exception) {
             Log.e(TAG, "detectAsync failed", e)
         }

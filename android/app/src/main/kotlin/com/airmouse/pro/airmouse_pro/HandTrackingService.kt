@@ -240,55 +240,75 @@ class HandTrackingService : Service(), LifecycleOwner {
     }
 
     private fun onFace(result: com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult) {
-        val blendshapesOpt = result.faceBlendshapes()
-        if (!blendshapesOpt.isPresent) return
-        val shapeList = blendshapesOpt.get()
-        if (shapeList.isEmpty()) return
-
-        var blinkLeft = 0f
-        var blinkRight = 0f
-        var squintLeft = 0f
-        var squintRight = 0f
-
-        for (item in shapeList) {
-            if (item is com.google.mediapipe.tasks.components.containers.Category) {
-                when (item.categoryName()) {
-                    "eyeBlinkLeft" -> blinkLeft = item.score()
-                    "eyeBlinkRight" -> blinkRight = item.score()
-                    "eyeSquintLeft" -> squintLeft = item.score()
-                    "eyeSquintRight" -> squintRight = item.score()
-                }
-            } else if (item is com.google.mediapipe.tasks.components.containers.Classifications) {
-                for (c in item.categories()) {
-                    when (c.categoryName()) {
-                        "eyeBlinkLeft" -> blinkLeft = c.score()
-                        "eyeBlinkRight" -> blinkRight = c.score()
-                        "eyeSquintLeft" -> squintLeft = c.score()
-                        "eyeSquintRight" -> squintRight = c.score()
-                    }
-                }
-            }
-        }
-
-        val mirror = Prefs.getBool(this, Prefs.KEY_MIRROR, true)
-        val rawLeftScore = blinkLeft + squintLeft * 0.30f
-        val rawRightScore = blinkRight + squintRight * 0.30f
-
-        // In a selfie mirror reflection, the user's real left eye corresponds to the right side of the mirror
-        val userLeftEye = if (mirror) rawRightScore else rawLeftScore
-        val userRightEye = if (mirror) rawLeftScore else rawRightScore
-
         val now = SystemClock.uptimeMillis()
 
-        // Keep alive for battery saver
+        // 1. Keep alive for battery saver
         lastHandDetectedTime = now
         if (isInPowerSaveMode) {
             isInPowerSaveMode = false
             overlay.setSleeping(false)
         }
 
+        var blinkLeft = 0f
+        var blinkRight = 0f
+        var squintLeft = 0f
+        var squintRight = 0f
+
+        // 2. Extract Blendshapes
+        val blendshapesOpt = result.faceBlendshapes()
+        if (blendshapesOpt.isPresent) {
+            val shapeList = blendshapesOpt.get()
+            for (item in shapeList) {
+                if (item is com.google.mediapipe.tasks.components.containers.Category) {
+                    when (item.categoryName()) {
+                        "eyeBlinkLeft" -> blinkLeft = item.score()
+                        "eyeBlinkRight" -> blinkRight = item.score()
+                        "eyeSquintLeft" -> squintLeft = item.score()
+                        "eyeSquintRight" -> squintRight = item.score()
+                    }
+                } else if (item is com.google.mediapipe.tasks.components.containers.Classifications) {
+                    for (c in item.categories()) {
+                        when (c.categoryName()) {
+                            "eyeBlinkLeft" -> blinkLeft = c.score()
+                            "eyeBlinkRight" -> blinkRight = c.score()
+                            "eyeSquintLeft" -> squintLeft = c.score()
+                            "eyeSquintRight" -> squintRight = c.score()
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Extract 3D Eye Landmarks (Eye Aspect Ratio - EAR)
+        var leftEar = 0.30f
+        var rightEar = 0.30f
+        val landmarksList = result.faceLandmarks()
+        if (landmarksList.isNotEmpty()) {
+            val lm = landmarksList[0]
+            if (lm.size >= 468) {
+                val p159 = lm[159]; val p145 = lm[145]; val p33 = lm[33]; val p133 = lm[133]
+                val p386 = lm[386]; val p374 = lm[374]; val p263 = lm[263]; val p362 = lm[362]
+
+                val lDy = Math.abs(p159.y() - p145.y())
+                val lDx = Math.abs(p133.x() - p33.x()).coerceAtLeast(0.005f)
+                leftEar = lDy / lDx
+
+                val rDy = Math.abs(p386.y() - p374.y())
+                val rDx = Math.abs(p362.x() - p263.x()).coerceAtLeast(0.005f)
+                rightEar = rDy / rDx
+            }
+        }
+
+        val mirror = Prefs.getBool(this, Prefs.KEY_MIRROR, true)
+        val rawLeftScore = (blinkLeft + squintLeft * 0.30f).coerceAtLeast(if (leftEar < 0.17f) 0.85f else 0f)
+        val rawRightScore = (blinkRight + squintRight * 0.30f).coerceAtLeast(if (rightEar < 0.17f) 0.85f else 0f)
+
+        // In a selfie mirror reflection, user's real left eye is on the right side of the frame
+        val userLeftEye = if (mirror) rawRightScore else rawLeftScore
+        val userRightEye = if (mirror) rawLeftScore else rawRightScore
+
         // Both eyes closed & held for > 1.2s -> Toggle Pause / Resume
-        if (blinkLeft > 0.65f && blinkRight > 0.65f) {
+        if ((blinkLeft > 0.60f && blinkRight > 0.60f) || (leftEar < 0.14f && rightEar < 0.14f)) {
             if (doubleBlinkStartTime == 0L) {
                 doubleBlinkStartTime = now
             } else if (now - doubleBlinkStartTime > 1200L && now - lastEyeActionTime > 1500L) {
@@ -305,35 +325,35 @@ class HandTrackingService : Service(), LifecycleOwner {
         }
 
         if (isTrackingPaused) return
-        if (now - lastEyeActionTime < 450L) return
+        if (now - lastEyeActionTime < 400L) return
 
         val eyeDiff = userLeftEye - userRightEye
 
         // User closed / winked LEFT eye -> Scroll DOWN (Next video in TikTok/Reels ⬇️)
-        if (userLeftEye > 0.35f && eyeDiff > 0.14f) {
+        if (userLeftEye > 0.32f && eyeDiff > 0.12f) {
             val speed = Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.48f)
             val cx = screenW / 2f
-            val amount = (screenH * speed).coerceIn(screenH * 0.30f, screenH * 0.70f)
-            val startY = screenH * 0.72f
+            val amount = (screenH * speed).coerceIn(screenH * 0.35f, screenH * 0.75f)
+            val startY = screenH * 0.75f
             val endY = (startY - amount).coerceAtLeast(screenH * 0.15f)
-            GestureAccessibilityService.swipe(cx, startY, cx, endY, 190)
+            GestureAccessibilityService.swipe(cx, startY, cx, endY, 180)
 
             lastEyeActionTime = now
-            buzz(35L)
-            Log.i(TAG, "User LEFT eye closed -> Scrolled Down (L=$userLeftEye, R=$userRightEye, diff=$eyeDiff)")
+            buzz(40L)
+            Log.i(TAG, "User LEFT eye closed -> Next Video ⬇️ (L=$userLeftEye, R=$userRightEye)")
         }
-        // User closed / winked RIGHT eye -> Scroll UP (Previous video ⬆️)
-        else if (userRightEye > 0.35f && -eyeDiff > 0.14f) {
+        // User closed / winked RIGHT eye -> Scroll UP (Previous video in TikTok/Reels ⬆️)
+        else if (userRightEye > 0.32f && -eyeDiff > 0.12f) {
             val speed = Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.48f)
             val cx = screenW / 2f
-            val amount = (screenH * speed).coerceIn(screenH * 0.30f, screenH * 0.70f)
-            val startY = screenH * 0.28f
+            val amount = (screenH * speed).coerceIn(screenH * 0.35f, screenH * 0.75f)
+            val startY = screenH * 0.25f
             val endY = (startY + amount).coerceAtMost(screenH * 0.85f)
-            GestureAccessibilityService.swipe(cx, startY, cx, endY, 190)
+            GestureAccessibilityService.swipe(cx, startY, cx, endY, 180)
 
             lastEyeActionTime = now
-            buzz(35L)
-            Log.i(TAG, "User RIGHT eye closed -> Scrolled Up (L=$userLeftEye, R=$userRightEye, diff=$eyeDiff)")
+            buzz(40L)
+            Log.i(TAG, "User RIGHT eye closed -> Previous Video ⬆️ (L=$userLeftEye, R=$userRightEye)")
         }
     }
 
