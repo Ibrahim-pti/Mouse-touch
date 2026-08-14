@@ -77,7 +77,13 @@ class MainActivity : FlutterActivity() {
                         when (val value = call.argument<Any>("value")) {
                             is Boolean -> Prefs.setBool(this, key, value)
                             is Double -> Prefs.setFloat(this, key, value.toFloat())
-                            is Int -> Prefs.setFloat(this, key, value.toFloat())
+                            is Int -> {
+                                if (key == Prefs.KEY_CONTROL_MODE) {
+                                    Prefs.setInt(this, key, value)
+                                } else {
+                                    Prefs.setFloat(this, key, value.toFloat())
+                                }
+                            }
                         }
                         result.success(true)
                     }
@@ -102,12 +108,13 @@ class MainActivity : FlutterActivity() {
     private fun prefsMap(): Map<String, Any> = mapOf(
         Prefs.KEY_SENSITIVITY to Prefs.getFloat(this, Prefs.KEY_SENSITIVITY, 1.3f),
         Prefs.KEY_SMOOTHING to Prefs.getFloat(this, Prefs.KEY_SMOOTHING, 0.35f),
-        Prefs.KEY_PINCH to Prefs.getFloat(this, Prefs.KEY_PINCH, 0.06f),
+        Prefs.KEY_PINCH to Prefs.getFloat(this, Prefs.KEY_PINCH, 0.065f),
         Prefs.KEY_CURSOR_SIZE to Prefs.getFloat(this, Prefs.KEY_CURSOR_SIZE, 30f),
-        Prefs.KEY_SCROLL_SPEED to Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.45f),
+        Prefs.KEY_SCROLL_SPEED to Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.48f),
         Prefs.KEY_MIRROR to Prefs.getBool(this, Prefs.KEY_MIRROR, true),
         Prefs.KEY_HAPTICS to Prefs.getBool(this, Prefs.KEY_HAPTICS, true),
-        Prefs.KEY_BATTERY_SAVER to Prefs.getBool(this, Prefs.KEY_BATTERY_SAVER, true)
+        Prefs.KEY_BATTERY_SAVER to Prefs.getBool(this, Prefs.KEY_BATTERY_SAVER, true),
+        Prefs.KEY_CONTROL_MODE to Prefs.getInt(this, Prefs.KEY_CONTROL_MODE, Prefs.MODE_BOTH)
     )
 
     private fun notificationsAllowed(): Boolean =

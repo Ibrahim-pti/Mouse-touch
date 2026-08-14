@@ -22,6 +22,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static const _kMirror = 'mirror';
   static const _kHaptics = 'haptics';
   static const _kBatterySaver = 'battery_saver';
+  static const _kControlMode = 'control_mode';
 
   double _sensitivity = 1.3;
   double _smoothing = 0.35;
@@ -31,6 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _mirror = true;
   bool _haptics = true;
   bool _batterySaver = true;
+  int _controlMode = 2;
   bool _loaded = false;
 
   @override
@@ -50,6 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _mirror = p[_kMirror] == true;
       _haptics = p[_kHaptics] != false;
       _batterySaver = p[_kBatterySaver] != false;
+      _controlMode = (p[_kControlMode] as num?)?.toInt() ?? 2;
       _loaded = true;
     });
   }
@@ -74,6 +77,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           : ListView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               children: [
+                _groupHeader('شێوازی کۆنترۆڵکردنی سەرەکی', Icons.tune_rounded),
+                _modeSelectorCard(),
+                const SizedBox(height: 16),
                 _groupHeader('کۆنترۆڵی کێرسەر و جوڵە', Icons.mouse_rounded),
                 _sliderCard(
                   title: L.setSensitivity,
@@ -308,6 +314,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
           HapticFeedback.lightImpact();
           onChange(v);
         },
+      ),
+    );
+  }
+
+  Widget _modeSelectorCard() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: AppColors.bgSurfaceElevated,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderGlass),
+      ),
+      child: Row(
+        children: [
+          _modeBtn(0, '🖐️ دەست', AppColors.primaryGlow),
+          const SizedBox(width: 6),
+          _modeBtn(1, '👁️ چاو', AppColors.accent),
+          const SizedBox(width: 6),
+          _modeBtn(2, '⚡ هەردووکیان', AppColors.likeHeart),
+        ],
+      ),
+    );
+  }
+
+  Widget _modeBtn(int mode, String label, Color glowColor) {
+    final isSelected = _controlMode == mode;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _controlMode = mode);
+          _set(_kControlMode, mode);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected ? glowColor.withValues(alpha: 0.22) : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? glowColor : Colors.transparent,
+              width: 1.5,
+            ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: glowColor.withValues(alpha: 0.3),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                    )
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? Colors.white : AppColors.textSecondary,
+            ),
+          ),
+        ),
       ),
     );
   }

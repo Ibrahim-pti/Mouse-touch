@@ -22,6 +22,7 @@ class _HomeScreenState extends State<HomeScreen>
   Timer? _poll;
   late AnimationController _pulseController;
   int _testLikeCount = 0;
+  int _controlMode = 2; // 0 = Hand, 1 = Eye, 2 = Both
 
   @override
   void initState() {
@@ -32,7 +33,23 @@ class _HomeScreenState extends State<HomeScreen>
       duration: const Duration(milliseconds: 2200),
     )..repeat(reverse: true);
     _refresh();
+    _loadPrefs();
     _poll = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
+  }
+
+  Future<void> _loadPrefs() async {
+    try {
+      final p = await NativeBridge.instance.getPrefs();
+      if (mounted && p.containsKey('control_mode')) {
+        setState(() => _controlMode = (p['control_mode'] as num).toInt());
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _setMode(int mode) async {
+    HapticFeedback.lightImpact();
+    setState(() => _controlMode = mode);
+    await NativeBridge.instance.setPref('control_mode', mode);
   }
 
   @override
@@ -97,9 +114,11 @@ class _HomeScreenState extends State<HomeScreen>
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
             children: [
               _header(),
-              const SizedBox(height: 28),
+              const SizedBox(height: 18),
+              _modeSelector(),
+              const SizedBox(height: 24),
               _powerSection(running),
-              const SizedBox(height: 28),
+              const SizedBox(height: 26),
               _quickGesturesBar(),
               const SizedBox(height: 24),
               _practiceTestCard(),
@@ -110,6 +129,66 @@ class _HomeScreenState extends State<HomeScreen>
               const SizedBox(height: 24),
               _actionsRow(),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modeSelector() {
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: AppColors.bgSurfaceElevated,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderGlass),
+      ),
+      child: Row(
+        children: [
+          _modeButton(0, '🖐️ دەست', AppColors.primaryGlow),
+          const SizedBox(width: 6),
+          _modeButton(1, '👁️ چاو', AppColors.accent),
+          const SizedBox(width: 6),
+          _modeButton(2, '⚡ هەردووکیان', AppColors.likeHeart),
+        ],
+      ),
+    );
+  }
+
+  Widget _modeButton(int mode, String label, Color glowColor) {
+    final isSelected = _controlMode == mode;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _setMode(mode),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected ? glowColor.withValues(alpha: 0.20) : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? glowColor : Colors.transparent,
+              width: 1.5,
+            ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: glowColor.withValues(alpha: 0.25),
+                      blurRadius: 12,
+                      spreadRadius: 1,
+                    )
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? Colors.white : AppColors.textSecondary,
+            ),
           ),
         ),
       ),
@@ -287,9 +366,10 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _quickGesturesBar() {
     final chips = [
       {'emoji': '❤️', 'title': 'لایک', 'desc': 'گەورە+ناوەڕاست', 'color': AppColors.likeHeart},
-      {'emoji': '⬇️', 'title': 'سکڕۆڵ', 'desc': 'گەورە+شەهادە', 'color': AppColors.primaryGlow},
-      {'emoji': '👆', 'title': 'کلیک', 'desc': 'لەپی کراوە', 'color': AppColors.accent},
-      {'emoji': '🔙', 'title': 'گەڕانەوە', 'desc': 'مست', 'color': AppColors.warning},
+      {'emoji': '⬇️', 'title': 'خوارێ', 'desc': 'چاوی چەپ 😉', 'color': AppColors.primaryGlow},
+      {'emoji': '⬆️', 'title': 'سەرێ', 'desc': 'چاوی ڕاست 😉', 'color': AppColors.accent},
+      {'emoji': '↔️', 'title': 'سویپ', 'desc': 'گەورە+ئەنگوستیلە', 'color': AppColors.accentAlt},
+      {'emoji': '👁️', 'title': 'ڕاگرتن', 'desc': 'هەردوو چاو', 'color': AppColors.warning},
     ];
 
     return Column(

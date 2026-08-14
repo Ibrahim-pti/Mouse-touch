@@ -13,6 +13,7 @@ class AppColors {
   static const primaryGlow = Color(0xFF818CF8);
   static const secondary = Color(0xFFA855F7); // Neon Purple
   static const accent = Color(0xFF06B6D4); // Cyber Cyan
+  static const accentAlt = Color(0xFF38BDF8); // Sky Cyan
   static const likeHeart = Color(0xFFFF2D55); // Vibrant TikTok / Instagram Heart Red-Pink
   static const success = Color(0xFF10B981); // Emerald Glow
   static const warning = Color(0xFFF59E0B);

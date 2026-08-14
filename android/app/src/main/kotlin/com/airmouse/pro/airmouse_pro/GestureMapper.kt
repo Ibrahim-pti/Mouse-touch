@@ -24,7 +24,7 @@ import kotlin.math.min
  */
 object GestureMapper {
 
-    enum class Action { NONE, MOVE, SCROLL_DOWN, SCROLL_UP, CLICK, LIKE, LONG_PRESS, BACK }
+    enum class Action { NONE, MOVE, SCROLL_DOWN, SCROLL_UP, CLICK, LIKE, LONG_PRESS, SWIPE_LEFT, SWIPE_RIGHT, BACK }
 
     data class Reading(
         val action: Action,
@@ -85,14 +85,14 @@ object GestureMapper {
         // Check for Pinky Pinch (Scroll Up)
         val isPinkyPinch = dPinky < effectiveThreshold && dPinky < dIndex && dPinky < dMiddle
 
-        // Check for Ring Pinch (Long Press)
+        // Check for Ring Pinch (Horizontal Swipe Left / Next Photo)
         val isRingPinch = dRing < effectiveThreshold && dRing < dIndex && dRing < dPinky && !isMiddlePinch
 
         val action = when {
             isMiddlePinch -> Action.LIKE
             isIndexPinch -> Action.SCROLL_DOWN
             isPinkyPinch -> Action.SCROLL_UP
-            isRingPinch -> Action.LONG_PRESS
+            isRingPinch -> Action.SWIPE_LEFT
             // Closed fist
             extendedCount == 0 -> Action.BACK
             // Open palm (all fingers spread out, no pinch)

@@ -32,6 +32,16 @@ class GestureAccessibilityService : AccessibilityService() {
         fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) =
             instance?.dispatchSwipe(x1, y1, x2, y2, durationMs)
 
+        fun swipeLeft(screenW: Float, screenH: Float) {
+            val cy = screenH * 0.50f
+            instance?.dispatchSwipe(screenW * 0.82f, cy, screenW * 0.18f, cy, 190L)
+        }
+
+        fun swipeRight(screenW: Float, screenH: Float) {
+            val cy = screenH * 0.50f
+            instance?.dispatchSwipe(screenW * 0.18f, cy, screenW * 0.82f, cy, 190L)
+        }
+
         fun back() = instance?.performGlobalAction(GLOBAL_ACTION_BACK)
         fun home() = instance?.performGlobalAction(GLOBAL_ACTION_HOME)
         fun recents() = instance?.performGlobalAction(GLOBAL_ACTION_RECENTS)

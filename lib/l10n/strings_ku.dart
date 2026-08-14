@@ -52,26 +52,36 @@ class L {
   static const legendScroll = 'سکڕۆڵ';
   static const legendAction = 'کردار (گەڕانەوە/سەرەکی)';
 
+  // Control Modes
+  static const modeTitle = 'دۆخی کۆنترۆڵکردن';
+  static const modeHand = 'دەست 🖐️';
+  static const modeEye = 'چاو 👁️';
+  static const modeBoth = 'دەست + چاو ⚡';
+
   // Gestures guide
-  static const guideTitle = 'ڕێبەری کۆنترۆڵ بە ئاماژە';
+  static const guideTitle = 'ڕێبەری کۆنترۆڵ بە دەست و چاو';
   static const gPoint = 'جوڵاندنی کێرسەر';
   static const gPointDesc =
-      'پەنجەی شەهادە ڕاست بکەرەوە و دەستت بجوڵێنە — کێرسەر بە نەرمی دوای سەری پەنجەکەت دەکەوێت.';
-  static const gScrollDown = 'سکڕۆڵ بۆ خوارێ (ڤیدیۆی دواتر)';
-  static const gScrollDownDesc =
-      'پەنجەی گەورە لەگەڵ پەنجەی شەهادە بلکێنە بۆ بینینی ڤیدیۆی دواتر لە تیکتۆک/ئینستاگرام.';
-  static const gScrollUp = 'سکڕۆڵ بۆ سەرەوە (ڤیدیۆی پێشتر)';
-  static const gScrollUpDesc =
-      'پەنجەی گەورە لەگەڵ پەنجەی قچک بلکێنە بۆ گەڕانەوە بۆ ڤیدیۆی پێشتر.';
-  static const gClick = 'کلیک (دەستلێدان)';
-  static const gClickDesc = 'لەپی کراوە — هەموو پەنجەکان بکەرەوە لەسەر ئەو دوگمەیەی دەتەوێت دایبگریت.';
-  static const gLong = 'ڕاگرتن (Long press)';
-  static const gLongDesc = 'پەنجەی گەورە لەگەڵ پەنجەی ئەنگوستیلە بلکێنە.';
-  static const gLike = 'لایک کردن ❤️ (تیکتۆک و ئینستا)';
+      'پەنجەی شەهادە ڕاست بکەرەوە و دەستت بجوڵێنە — کێرسەر دوای سەری پەنجەکەت دەکەوێت.';
+  static const gLike = 'لایکی تیکتۆک و ئینستاگرام';
   static const gLikeDesc =
-      'پەنجەی گەورە لەگەڵ پەنجەی ناوەڕاست بلکێنە بۆ لایک کردنی دەستبەجێ (دوو لێدانی وورد و خێرا).';
+      'سەری پەنجەی گەورە لەگەڵ پەنجەی ناوەڕاست بلکێنە ❤️ (دوو لێدانی دەستبەجێ لێدەدات).';
+  static const gScrollDown = 'سکڕۆڵ بۆ خوارێ (تیکتۆک/ڕیڵز)';
+  static const gScrollDownDesc =
+      'پەنجەی گەورە و شەهادە بەیەکەوە بلکێنە ⬇️ (یان چاوی چەپت دابخە 😉).';
+  static const gScrollUp = 'سکڕۆڵ بۆ سەرەوە';
+  static const gScrollUpDesc =
+      'پەنجەی گەورە و تووتە (قچک) بەیەکەوە بلکێنە ⬆️ (یان چاوی ڕاستت دابخە 😉).';
+  static const gSwipe = 'سویپی ئاسۆیی (وێنە و تاب)';
+  static const gSwipeDesc =
+      'پەنجەی گەورە و ئەنگوستیلە بەیەکەوە بلکێنە ↔️ بۆ گۆڕینی وێنەی ئەلبووم یان تابەکان.';
+  static const gPause = 'ڕاگرتنی کاتی (Pause / Resume)';
+  static const gPauseDesc =
+      'هەردوو چاوت بۆ ماوەی ١ چرکە دابخە بۆ وەستاندنی کاتی و دەستپێکردنەوەی کۆنترۆڵ.';
+  static const gClick = 'کلیک کردن';
+  static const gClickDesc = 'لەپی دەستت بە تەواوی بکەرەوە 🖐️ لەسەر هەر دوگمەیەک.';
   static const gBack = 'گەڕانەوە (Back)';
-  static const gBackDesc = 'مستێک دروست بکە (هەموو پەنجەکان دابخە).';
+  static const gBackDesc = 'مشتێک دروست بکە ✊ بۆ دەرچوون یان گەڕانەوە.';
 
   // Settings
   static const setTitle = 'ڕێکخستنەکان';

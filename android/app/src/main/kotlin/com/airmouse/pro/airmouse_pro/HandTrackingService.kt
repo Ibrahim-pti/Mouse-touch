@@ -62,6 +62,7 @@ class HandTrackingService : Service(), LifecycleOwner {
 
     private lateinit var overlay: CursorOverlay
     private var helper: HandLandmarkerHelper? = null
+    private var faceHelper: FaceLandmarkerHelper? = null
     private var cameraProvider: ProcessCameraProvider? = null
     private var vibrator: Vibrator? = null
 
@@ -79,7 +80,14 @@ class HandTrackingService : Service(), LifecycleOwner {
     private var lastBack = 0L
     private var lastLike = 0L
     private var lastClick = 0L
+    private var lastSwipe = 0L
     private var lastPinchReleaseTime = 0L
+
+    // eye wink & pause state
+    private var lastEyeActionTime = 0L
+    private var doubleBlinkStartTime = 0L
+    private var isTrackingPaused = false
+    private val eyeCooldown = 650L
 
     override fun onCreate() {
         super.onCreate()
@@ -107,16 +115,25 @@ class HandTrackingService : Service(), LifecycleOwner {
 
     private fun startPipeline() {
         isRunning = true
+        isTrackingPaused = false
         lifecycleRegistry.currentState = Lifecycle.State.STARTED
 
         overlay.setSizeDp(Prefs.getFloat(this, Prefs.KEY_CURSOR_SIZE, 30f))
         overlay.show()
         overlay.setAction(GestureMapper.Action.NONE)
 
+        // Hand Tracker
         helper = HandLandmarkerHelper(
             context = this,
             onResult = { result, _, _ -> main.post { safeOnHand(result) } },
-            onError = { msg -> Log.e(TAG, "MediaPipe: $msg") }
+            onError = { msg -> Log.e(TAG, "MediaPipe Hands: $msg") }
+        ).also { it.setup() }
+
+        // Face & Eye Tracker
+        faceHelper = FaceLandmarkerHelper(
+            context = this,
+            onResult = { result, _, _ -> main.post { safeOnFace(result) } },
+            onError = { msg -> Log.e(TAG, "MediaPipe Face: $msg") }
         ).also { it.setup() }
 
         startCamera()
@@ -188,7 +205,14 @@ class HandTrackingService : Service(), LifecycleOwner {
             }
             val upright =
                 Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true)
-            helper?.detect(upright)
+
+            val mode = Prefs.getInt(this, Prefs.KEY_CONTROL_MODE, Prefs.MODE_BOTH)
+            if (mode == Prefs.MODE_HAND || mode == Prefs.MODE_BOTH) {
+                helper?.detect(upright)
+            }
+            if (mode == Prefs.MODE_EYE || mode == Prefs.MODE_BOTH) {
+                faceHelper?.detect(upright)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "analyze failed", e)
         } finally {
@@ -196,7 +220,87 @@ class HandTrackingService : Service(), LifecycleOwner {
         }
     }
 
-    // ---------------------------------------------------------------- gestures
+    // ---------------------------------------------------------------- face & eye tracking
+
+    private fun safeOnFace(result: com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult) {
+        try {
+            onFace(result)
+        } catch (e: Exception) {
+            Log.e(TAG, "onFace failed", e)
+        }
+    }
+
+    private fun onFace(result: com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult) {
+        val blendshapesOpt = result.faceBlendshapes()
+        if (!blendshapesOpt.isPresent) return
+        val shapeList = blendshapesOpt.get()
+        if (shapeList.isEmpty()) return
+
+        var blinkLeft = 0f
+        var blinkRight = 0f
+
+        for (item in shapeList) {
+            if (item is com.google.mediapipe.tasks.components.containers.Category) {
+                when (item.categoryName()) {
+                    "eyeBlinkLeft" -> blinkLeft = item.score()
+                    "eyeBlinkRight" -> blinkRight = item.score()
+                }
+            } else if (item is com.google.mediapipe.tasks.components.containers.Classifications) {
+                for (c in item.categories()) {
+                    when (c.categoryName()) {
+                        "eyeBlinkLeft" -> blinkLeft = c.score()
+                        "eyeBlinkRight" -> blinkRight = c.score()
+                    }
+                }
+            }
+        }
+
+        val now = SystemClock.uptimeMillis()
+
+        // Keep alive for battery saver
+        lastHandDetectedTime = now
+        if (isInPowerSaveMode) {
+            isInPowerSaveMode = false
+            overlay.setSleeping(false)
+        }
+
+        // Double Eye Blink & Hold for 1.0 second -> Toggle Pause / Resume
+        if (blinkLeft > 0.65f && blinkRight > 0.65f) {
+            if (doubleBlinkStartTime == 0L) {
+                doubleBlinkStartTime = now
+            } else if (now - doubleBlinkStartTime > 1000L && now - lastEyeActionTime > 1500L) {
+                isTrackingPaused = !isTrackingPaused
+                overlay.setSleeping(isTrackingPaused)
+                buzz(if (isTrackingPaused) 80L else 40L)
+                lastEyeActionTime = now
+                doubleBlinkStartTime = 0L
+                Log.i(TAG, "Tracking paused toggled: $isTrackingPaused")
+            }
+            return
+        } else {
+            doubleBlinkStartTime = 0L
+        }
+
+        if (isTrackingPaused) return
+        if (now - lastEyeActionTime < eyeCooldown) return
+
+        // Wink Left Eye -> Scroll Down (Next TikTok / Reel)
+        if (blinkLeft > 0.55f && blinkRight < 0.35f) {
+            doScroll(down = true, now = now)
+            lastEyeActionTime = now
+            buzz(20L)
+            Log.i(TAG, "Wink Left: Scroll Down")
+        }
+        // Wink Right Eye -> Scroll Up (Previous TikTok / Reel)
+        else if (blinkRight > 0.55f && blinkLeft < 0.35f) {
+            doScroll(down = false, now = now)
+            lastEyeActionTime = now
+            buzz(20L)
+            Log.i(TAG, "Wink Right: Scroll Up")
+        }
+    }
+
+    // ---------------------------------------------------------------- hand gestures
 
     private fun safeOnHand(result: HandLandmarkerResult) {
         try {
@@ -210,6 +314,8 @@ class HandTrackingService : Service(), LifecycleOwner {
         action == GestureMapper.Action.SCROLL_DOWN ||
             action == GestureMapper.Action.SCROLL_UP ||
             action == GestureMapper.Action.LIKE ||
+            action == GestureMapper.Action.SWIPE_LEFT ||
+            action == GestureMapper.Action.SWIPE_RIGHT ||
             action == GestureMapper.Action.LONG_PRESS
 
     private fun onHand(result: HandLandmarkerResult) {
@@ -236,6 +342,8 @@ class HandTrackingService : Service(), LifecycleOwner {
             overlay.setSleeping(false)
             Log.i(TAG, "Battery Saver: Hand detected, restored to 100% full speed")
         }
+
+        if (isTrackingPaused) return
 
         val pinchThreshold = Prefs.getFloat(this, Prefs.KEY_PINCH, 0.065f)
         val r = GestureMapper.analyse(result.landmarks()[0], pinchThreshold)
@@ -265,6 +373,20 @@ class HandTrackingService : Service(), LifecycleOwner {
                     overlay.triggerLikeEffect()
                     lastLike = now
                     buzz(55)
+                }
+            }
+            GestureMapper.Action.SWIPE_LEFT -> {
+                if (lastAction != GestureMapper.Action.SWIPE_LEFT && now - lastSwipe >= 600L) {
+                    GestureAccessibilityService.swipeLeft(screenW, screenH)
+                    lastSwipe = now
+                    buzz(35)
+                }
+            }
+            GestureMapper.Action.SWIPE_RIGHT -> {
+                if (lastAction != GestureMapper.Action.SWIPE_RIGHT && now - lastSwipe >= 600L) {
+                    GestureAccessibilityService.swipeRight(screenW, screenH)
+                    lastSwipe = now
+                    buzz(35)
                 }
             }
             GestureMapper.Action.LONG_PRESS -> {
@@ -330,13 +452,15 @@ class HandTrackingService : Service(), LifecycleOwner {
         val targetY = ey * screenH
 
         if (!hasCursor) {
-            curX = targetX; curY = targetY; hasCursor = true
+            curX = targetX
+            curY = targetY
+            hasCursor = true
         } else {
             val dx = targetX - curX
             val dy = targetY - curY
             val dist = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
 
-            // Micro-jitter deadzone to prevent hand tremors
+            // Micro-jitter deadzone: ignore tremors under 2px
             if (dist < 2.0f) {
                 overlay.moveTo(curX, curY)
                 return
@@ -390,6 +514,7 @@ class HandTrackingService : Service(), LifecycleOwner {
         isRunning = false
         try { cameraProvider?.unbindAll() } catch (_: Exception) {}
         helper?.close(); helper = null
+        faceHelper?.close(); faceHelper = null
         if (::overlay.isInitialized) overlay.hide()
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -399,7 +524,8 @@ class HandTrackingService : Service(), LifecycleOwner {
     override fun onDestroy() {
         isRunning = false
         try { cameraProvider?.unbindAll() } catch (_: Exception) {}
-        helper?.close()
+        helper?.close(); helper = null
+        faceHelper?.close(); faceHelper = null
         if (::overlay.isInitialized) overlay.hide()
         cameraExecutor.shutdown()
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
