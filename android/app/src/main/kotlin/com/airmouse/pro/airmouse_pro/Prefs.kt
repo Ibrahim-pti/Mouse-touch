@@ -17,6 +17,7 @@ object Prefs {
     const val KEY_CURSOR_SIZE = "cursor_size"        // dp
     const val KEY_HAPTICS = "haptics"                // vibrate on action
     const val KEY_SCROLL_SPEED = "scroll_speed"      // swipe distance factor
+    const val KEY_BATTERY_SAVER = "battery_saver"    // auto low-power frame throttling when idle
 
     fun getFloat(ctx: Context, key: String, def: Float): Float =
         ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getFloat(key, def)

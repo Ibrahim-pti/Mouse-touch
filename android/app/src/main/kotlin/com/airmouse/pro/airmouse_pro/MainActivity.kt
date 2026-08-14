@@ -94,7 +94,7 @@ class MainActivity : FlutterActivity() {
             this, android.Manifest.permission.CAMERA
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED),
         "overlay" to Settings.canDrawOverlays(this),
-        "accessibility" to isAccessibilityEnabled(),
+        "accessibility" to (GestureAccessibilityService.isConnected || isAccessibilityEnabled()),
         "notifications" to notificationsAllowed(),
         "running" to HandTrackingService.isRunning
     )

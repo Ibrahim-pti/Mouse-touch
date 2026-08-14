@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/strings_ku.dart';
 import '../services/native_bridge.dart';
@@ -15,16 +16,22 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+class _HomeScreenState extends State<HomeScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   AppStatus _status = AppStatus.empty;
   Timer? _poll;
+  late AnimationController _pulseController;
+  int _testLikeCount = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat(reverse: true);
     _refresh();
-    // Keep the permission badges + running state fresh.
     _poll = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
   }
 
@@ -36,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _poll?.cancel();
+    _pulseController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -44,16 +52,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final s = await NativeBridge.instance.status();
       if (mounted) setState(() => _status = s);
-    } catch (_) {/* channel not ready yet */}
+    } catch (_) {/* channel not ready */}
   }
 
   Future<void> _toggle() async {
+    HapticFeedback.mediumImpact();
     if (_status.running) {
       await NativeBridge.instance.stopTracking();
     } else {
       if (!_status.allGranted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(L.homeNeedPerms)),
+          SnackBar(
+            backgroundColor: AppColors.bgSurfaceElevated,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: AppColors.borderGlass),
+            ),
+            content: const Text(
+              L.homeNeedPerms,
+              style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+            ),
+          ),
         );
         return;
       }
@@ -67,28 +87,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final running = _status.running;
     return Scaffold(
+      backgroundColor: AppColors.bg,
       body: SafeArea(
         child: RefreshIndicator(
+          color: AppColors.primary,
+          backgroundColor: AppColors.bgSurfaceElevated,
           onRefresh: _refresh,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
             children: [
               _header(),
               const SizedBox(height: 28),
-              _powerButton(running),
-              const SizedBox(height: 12),
-              Center(
-                child: Text(
-                  running ? L.homeActive : L.homeInactive,
-                  style: TextStyle(
-                    color: running ? AppColors.success : AppColors.textMuted,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+              _powerSection(running),
+              const SizedBox(height: 28),
+              _quickGesturesBar(),
+              const SizedBox(height: 24),
+              _practiceTestCard(),
               const SizedBox(height: 28),
               _sectionTitle(L.permTitle),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               _permissions(),
               const SizedBox(height: 24),
               _actionsRow(),
@@ -100,79 +117,321 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _header() {
-    return Row(
-      children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            gradient: AppTheme.gradient,
-            borderRadius: BorderRadius.circular(14),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.bgSurface.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.borderGlass),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              gradient: AppTheme.gradientPrimary,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.4),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: const Icon(Icons.gesture_rounded, color: Colors.white, size: 24),
           ),
-          child: const Icon(Icons.gesture, color: Colors.white),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              Text(L.appName,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text(
+                  L.appName,
                   style: TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.bold)),
-              SizedBox(height: 2),
-              Text(L.tagline,
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
-            ],
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  L.tagline,
+                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
+          IconButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+            icon: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.bgGlass,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.borderLight),
+              ),
+              child: const Icon(Icons.tune_rounded, color: AppColors.textPrimary, size: 20),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _powerSection(bool running) {
+    return Center(
+      child: Column(
+        children: [
+          GestureDetector(
+            onTap: _toggle,
+            child: AnimatedBuilder(
+              animation: _pulseController,
+              builder: (context, child) {
+                final scale = running ? 1.0 + (_pulseController.value * 0.04) : 1.0;
+                return Transform.scale(
+                  scale: scale,
+                  child: Container(
+                    width: 210,
+                    height: 210,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: running ? AppTheme.gradientActive : AppTheme.gradientPrimary,
+                      boxShadow: AppTheme.powerGlow(running),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: running ? 0.35 : 0.2),
+                        width: 4,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          running ? Icons.stop_circle_outlined : Icons.power_settings_new_rounded,
+                          size: 68,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          running ? L.homeStop : L.homeStart,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: (running ? AppColors.success : AppColors.bgSurfaceElevated)
+                  .withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: (running ? AppColors.success : AppColors.borderGlass)
+                    .withValues(alpha: 0.5),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: running ? AppColors.success : AppColors.textMuted,
+                    boxShadow: running
+                        ? [
+                            BoxShadow(
+                              color: AppColors.success.withValues(alpha: 0.8),
+                              blurRadius: 8,
+                              spreadRadius: 2,
+                            ),
+                          ]
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  running ? L.homeActive : L.homeInactive,
+                  style: TextStyle(
+                    color: running ? AppColors.success : AppColors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quickGesturesBar() {
+    final chips = [
+      {'emoji': '❤️', 'title': 'لایک', 'desc': 'گەورە+ناوەڕاست', 'color': AppColors.likeHeart},
+      {'emoji': '⬇️', 'title': 'سکڕۆڵ', 'desc': 'گەورە+شەهادە', 'color': AppColors.primaryGlow},
+      {'emoji': '👆', 'title': 'کلیک', 'desc': 'لەپی کراوە', 'color': AppColors.accent},
+      {'emoji': '🔙', 'title': 'گەڕانەوە', 'desc': 'مست', 'color': AppColors.warning},
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: const [
+            Text(
+              'ئاماژە سەرەکییەکان',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+            ),
+            Text(
+              'تیکتۆک و ئینستاگرام ⚡',
+              style: TextStyle(fontSize: 12, color: AppColors.accent, fontWeight: FontWeight.w600),
+            ),
+          ],
         ),
-        IconButton(
-          onPressed: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          icon: const Icon(Icons.settings_outlined, color: AppColors.textMuted),
+        const SizedBox(height: 12),
+        Row(
+          children: chips.map((c) {
+            return Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.bgSurfaceElevated,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.borderGlass),
+                ),
+                child: Column(
+                  children: [
+                    Text(c['emoji'] as String, style: const TextStyle(fontSize: 22)),
+                    const SizedBox(height: 4),
+                    Text(
+                      c['title'] as String,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      c['desc'] as String,
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: c['color'] as Color,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
         ),
       ],
     );
   }
 
-  Widget _powerButton(bool running) {
-    return Center(
-      child: GestureDetector(
-        onTap: _toggle,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          width: 200,
-          height: 200,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: running
-                ? const LinearGradient(
-                    colors: [AppColors.success, Color(0xFF00B0FF)])
-                : AppTheme.gradient,
-            boxShadow: [
-              BoxShadow(
-                color: (running ? AppColors.success : AppColors.primary)
-                    .withValues(alpha: 0.45),
-                blurRadius: 40,
-                spreadRadius: 4,
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(running ? Icons.stop_rounded : Icons.power_settings_new,
-                  size: 64, color: Colors.white),
-              const SizedBox(height: 8),
-              Text(
-                running ? L.homeStop : L.homeStart,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
+  Widget _practiceTestCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.bgSurfaceElevated,
+            AppColors.primary.withValues(alpha: 0.12),
+          ],
         ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              setState(() => _testLikeCount++);
+            },
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                gradient: AppTheme.gradientHeart,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.likeHeart.withValues(alpha: 0.4),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 30),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'تاقیکردنەوەی لایک لەناو ئەپ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  'پەنجەی گەورە و ناوەڕاست بلکێنە یان دابگرە بۆ لایک',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          if (_testLikeCount > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.likeHeart.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.likeHeart.withValues(alpha: 0.4)),
+              ),
+              child: Text(
+                '$_testLikeCount ❤️',
+                style: const TextStyle(
+                  color: AppColors.likeHeart,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -181,7 +440,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Column(
       children: [
         PermissionTile(
-          icon: Icons.camera_alt_outlined,
+          icon: Icons.camera_alt_rounded,
           title: L.permCamera,
           desc: L.permCameraDesc,
           granted: _status.camera,
@@ -191,21 +450,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           },
         ),
         PermissionTile(
-          icon: Icons.layers_outlined,
+          icon: Icons.layers_rounded,
           title: L.permOverlay,
           desc: L.permOverlayDesc,
           granted: _status.overlay,
           onFix: () => NativeBridge.instance.openOverlaySettings(),
         ),
         PermissionTile(
-          icon: Icons.accessibility_new,
+          icon: Icons.accessibility_new_rounded,
           title: L.permAccessibility,
           desc: L.permAccessibilityDesc,
           granted: _status.accessibility,
           onFix: () => NativeBridge.instance.openAccessibilitySettings(),
         ),
         PermissionTile(
-          icon: Icons.notifications_none,
+          icon: Icons.notifications_active_rounded,
           title: L.permNotifications,
           desc: L.permNotificationsDesc,
           granted: _status.notifications,
@@ -222,36 +481,57 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Row(
       children: [
         Expanded(
-          child: _actionCard(Icons.menu_book_outlined, L.homeGuide,
-              () => showGuideSheet(context)),
+          child: _actionCard(
+            Icons.menu_book_rounded,
+            L.homeGuide,
+            AppColors.primary,
+            () => showGuideSheet(context),
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _actionCard(Icons.privacy_tip_outlined, L.homePrivacy,
-              () => showPrivacySheet(context)),
+          child: _actionCard(
+            Icons.privacy_tip_rounded,
+            L.homePrivacy,
+            AppColors.accent,
+            () => showPrivacySheet(context),
+          ),
         ),
       ],
     );
   }
 
-  Widget _actionCard(IconData icon, String label, VoidCallback onTap) {
+  Widget _actionCard(IconData icon, String label, Color color, VoidCallback onTap) {
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: const EdgeInsets.symmetric(vertical: 18),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: AppTheme.softShadow,
+          color: AppColors.bgSurfaceElevated,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.borderGlass),
         ),
         child: Column(
           children: [
-            Icon(icon, color: AppColors.accent),
-            const SizedBox(height: 8),
-            Text(label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: AppColors.textPrimary,
+              ),
+            ),
           ],
         ),
       ),
@@ -260,8 +540,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _sectionTitle(String t) => Align(
         alignment: Alignment.centerRight,
-        child: Text(t,
-            style: const TextStyle(
-                fontSize: 18, fontWeight: FontWeight.bold)),
+        child: Text(
+          t,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+          ),
+        ),
       );
 }
+

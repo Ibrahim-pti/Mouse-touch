@@ -64,37 +64,39 @@ class GestureAccessibilityService : AccessibilityService() {
         val px = clampX(x); val py = clampY(y)
         val path = Path().apply {
             moveTo(px, py)
-            lineTo(px, py)
+            lineTo(px + 1f, py + 1f)
         }
-        safeDispatch(GestureDescription.StrokeDescription(path, 0, 45))
+        safeDispatch(GestureDescription.StrokeDescription(path, 0, 70L))
     }
 
     private fun dispatchDoubleTap(x: Float, y: Float) {
         val px = clampX(x); val py = clampY(y)
-        val path = Path().apply {
+        val path1 = Path().apply {
             moveTo(px, py)
-            lineTo(px, py)
+            lineTo(px + 1f, py + 1f)
         }
-        // First tap
-        safeDispatch(GestureDescription.StrokeDescription(path, 0, 45))
-        // Second tap with slight delay - generates crisp double-tap event in TikTok & Instagram
-        mainHandler.postDelayed({
-            val path2 = Path().apply {
-                moveTo(px, py)
-                lineTo(px, py)
-            }
-            safeDispatch(GestureDescription.StrokeDescription(path2, 0, 45))
-        }, 90L)
+        val stroke1 = GestureDescription.StrokeDescription(path1, 0, 65L)
+        safeDispatch(stroke1) {
+            // As soon as Tap 1 is completed by the OS, schedule Tap 2 after 70ms gap
+            mainHandler.postDelayed({
+                val path2 = Path().apply {
+                    moveTo(px, py)
+                    lineTo(px + 1f, py + 1f)
+                }
+                val stroke2 = GestureDescription.StrokeDescription(path2, 0, 65L)
+                safeDispatch(stroke2)
+            }, 70L)
+        }
     }
 
     private fun dispatchLongPress(x: Float, y: Float) {
         val px = clampX(x); val py = clampY(y)
         val path = Path().apply {
             moveTo(px, py)
-            lineTo(px, py)
+            lineTo(px + 1f, py + 1f)
         }
         // ~650ms hold = past the standard Android long-press threshold.
-        safeDispatch(GestureDescription.StrokeDescription(path, 0, 650))
+        safeDispatch(GestureDescription.StrokeDescription(path, 0, 650L))
     }
 
     private fun dispatchSwipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) {
@@ -105,11 +107,26 @@ class GestureAccessibilityService : AccessibilityService() {
         safeDispatch(GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(50, 2000)))
     }
 
-    private fun safeDispatch(stroke: GestureDescription.StrokeDescription) {
+    private fun safeDispatch(stroke: GestureDescription.StrokeDescription, onDone: (() -> Unit)? = null) {
         try {
-            dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+            val gesture = GestureDescription.Builder().addStroke(stroke).build()
+            val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
+                override fun onCompleted(gestureDescription: GestureDescription?) {
+                    Log.i(TAG, "Touch stroke completed successfully")
+                    onDone?.invoke()
+                }
+                override fun onCancelled(gestureDescription: GestureDescription?) {
+                    Log.w(TAG, "Touch stroke was cancelled by system")
+                    onDone?.invoke()
+                }
+            }, null)
+            if (!dispatched) {
+                Log.e(TAG, "dispatchGesture returned false")
+                onDone?.invoke()
+            }
         } catch (e: Exception) {
             Log.e(TAG, "dispatchGesture failed", e)
+            onDone?.invoke()
         }
     }
 

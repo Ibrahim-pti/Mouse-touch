@@ -3,21 +3,20 @@ import 'package:flutter/material.dart';
 import '../l10n/strings_ku.dart';
 import '../theme/app_theme.dart';
 
-/// Bottom sheet that explains every gesture (replaces the "Accessibility
-/// Control Guide" dialog from the original design).
+/// Bottom sheet that explains every gesture with modern emoji cards.
 void showGuideSheet(BuildContext context) {
   _showSheet(
     context,
     title: L.guideTitle,
     child: Column(
       children: const [
-        _GuideRow('👆', L.gPoint, L.gPointDesc),
-        _GuideRow('🤏', L.gScrollDown, L.gScrollDownDesc),
-        _GuideRow('🤏', L.gScrollUp, L.gScrollUpDesc),
-        _GuideRow('🤏', L.gClick, L.gClickDesc),
-        _GuideRow('🤏', L.gLong, L.gLongDesc),
-        _GuideRow('🖐️', L.gLike, L.gLikeDesc),
-        _GuideRow('✊', L.gBack, L.gBackDesc),
+        _GuideRow('👆', L.gPoint, L.gPointDesc, AppColors.primaryGlow),
+        _GuideRow('❤️', L.gLike, L.gLikeDesc, AppColors.likeHeart),
+        _GuideRow('⬇️', L.gScrollDown, L.gScrollDownDesc, AppColors.accent),
+        _GuideRow('⬆️', L.gScrollUp, L.gScrollUpDesc, AppColors.accent),
+        _GuideRow('🖐️', L.gClick, L.gClickDesc, AppColors.success),
+        _GuideRow('🤏', L.gLong, L.gLongDesc, AppColors.warning),
+        _GuideRow('✊', L.gBack, L.gBackDesc, AppColors.danger),
       ],
     ),
     actionLabel: L.gotIt,
@@ -32,8 +31,14 @@ void showPrivacySheet(BuildContext context) {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: const [
-        Text(L.privacyIntro,
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        Text(
+          L.privacyIntro,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+            color: AppColors.textPrimary,
+          ),
+        ),
         SizedBox(height: 16),
         _PolicySection(L.privacyCamTitle, L.privacyCamBody),
         SizedBox(height: 16),
@@ -52,13 +57,14 @@ void _showSheet(
 }) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.surface,
+    backgroundColor: AppColors.bgSurface,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      side: BorderSide(color: AppColors.borderGlass),
     ),
     builder: (ctx) => Padding(
-      padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -69,30 +75,39 @@ void _showSheet(
                 width: 44,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceAlt,
+                  color: AppColors.borderGlass,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
             ),
             const SizedBox(height: 18),
-            Text(title,
-                style: const TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.bold)),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
             const SizedBox(height: 18),
             child,
             const SizedBox(height: 22),
             SizedBox(
-              height: 52,
+              height: 54,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                 ),
                 onPressed: () => Navigator.pop(ctx),
-                child: Text(actionLabel,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.bold)),
+                child: Text(
+                  actionLabel,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
               ),
             ),
           ],
@@ -106,30 +121,52 @@ class _GuideRow extends StatelessWidget {
   final String emoji;
   final String title;
   final String desc;
-  const _GuideRow(this.emoji, this.title, this.desc);
+  final Color accentColor;
+  const _GuideRow(this.emoji, this.title, this.desc, this.accentColor);
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.bgSurfaceElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderGlass),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 26)),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(emoji, style: const TextStyle(fontSize: 22)),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                        color: AppColors.accent)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: accentColor,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(desc,
-                    style: const TextStyle(
-                        color: AppColors.textMuted, height: 1.5)),
+                Text(
+                  desc,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
               ],
             ),
           ),
@@ -146,19 +183,36 @@ class _PolicySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title,
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.bgSurfaceElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderGlass),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
             style: const TextStyle(
-                color: AppColors.success,
-                fontWeight: FontWeight.bold,
-                fontSize: 15)),
-        const SizedBox(height: 6),
-        Text(body,
+              color: AppColors.success,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
             style: const TextStyle(
-                color: AppColors.textPrimary, height: 1.6)),
-      ],
+              color: AppColors.textSecondary,
+              fontSize: 12,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
+
