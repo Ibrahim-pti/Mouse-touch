@@ -44,9 +44,9 @@ class HandLandmarkerHelper(
                 .setBaseOptions(base)
                 .setRunningMode(RunningMode.LIVE_STREAM)
                 .setNumHands(1)
-                .setMinHandDetectionConfidence(0.5f)
-                .setMinHandPresenceConfidence(0.5f)
-                .setMinTrackingConfidence(0.5f)
+                .setMinHandDetectionConfidence(0.40f)
+                .setMinHandPresenceConfidence(0.40f)
+                .setMinTrackingConfidence(0.40f)
                 .setResultListener { result, input ->
                     onResult(result, input.width, input.height)
                 }

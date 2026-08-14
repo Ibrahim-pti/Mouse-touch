@@ -62,25 +62,37 @@ class GestureAccessibilityService : AccessibilityService() {
 
     private fun dispatchTap(x: Float, y: Float) {
         val px = clampX(x); val py = clampY(y)
-        val path = Path().apply { moveTo(px, py) }
+        val path = Path().apply {
+            moveTo(px, py)
+            lineTo(px, py)
+        }
         safeDispatch(GestureDescription.StrokeDescription(path, 0, 45))
     }
 
     private fun dispatchDoubleTap(x: Float, y: Float) {
         val px = clampX(x); val py = clampY(y)
+        val path = Path().apply {
+            moveTo(px, py)
+            lineTo(px, py)
+        }
         // First tap
-        dispatchTap(px, py)
-        // Second tap dispatched after 90ms:
-        // This produces two distinct ACTION_DOWN -> ACTION_UP events in the Android
-        // event stream, guaranteeing that TikTok, Instagram, and Reels register a Like (Heart).
+        safeDispatch(GestureDescription.StrokeDescription(path, 0, 45))
+        // Second tap with slight delay - generates crisp double-tap event in TikTok & Instagram
         mainHandler.postDelayed({
-            dispatchTap(px, py)
+            val path2 = Path().apply {
+                moveTo(px, py)
+                lineTo(px, py)
+            }
+            safeDispatch(GestureDescription.StrokeDescription(path2, 0, 45))
         }, 90L)
     }
 
     private fun dispatchLongPress(x: Float, y: Float) {
         val px = clampX(x); val py = clampY(y)
-        val path = Path().apply { moveTo(px, py) }
+        val path = Path().apply {
+            moveTo(px, py)
+            lineTo(px, py)
+        }
         // ~650ms hold = past the standard Android long-press threshold.
         safeDispatch(GestureDescription.StrokeDescription(path, 0, 650))
     }

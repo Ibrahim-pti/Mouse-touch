@@ -224,8 +224,10 @@ class HandTrackingService : Service(), LifecycleOwner {
             GestureMapper.Action.SCROLL_DOWN -> doScroll(down = true, now = now)
             GestureMapper.Action.SCROLL_UP -> doScroll(down = false, now = now)
             GestureMapper.Action.LIKE -> {
-                if (lastAction != GestureMapper.Action.LIKE && now - lastLike >= LIKE_COOLDOWN) {
-                    GestureAccessibilityService.doubleTap(curX, curY)
+                if (lastAction != GestureMapper.Action.LIKE && now - lastLike >= 700L) {
+                    val tapX = curX.coerceIn(screenW * 0.15f, screenW * 0.85f)
+                    val tapY = curY.coerceIn(screenH * 0.20f, screenH * 0.80f)
+                    GestureAccessibilityService.doubleTap(tapX, tapY)
                     overlay.triggerLikeEffect()
                     lastLike = now
                     buzz(55)

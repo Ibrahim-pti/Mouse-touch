@@ -2,19 +2,21 @@ package com.airmouse.pro.airmouse_pro
 
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import kotlin.math.hypot
+import kotlin.math.min
 
 /**
  * Pure logic that turns one hand's 21 landmarks into a discrete [Action].
  *
- * The cursor follows the INDEX FINGERTIP. The thumb is the "button bus":
- * touching it to a fingertip selects an action.
+ * Hand-scale invariant: all pinch distances are normalized relative to palm size
+ * (distance from wrist to middle finger base), ensuring rock-solid detection at
+ * any distance from the camera.
  *
  *   index fingertip → cursor
- *   thumb + index   → SCROLL_DOWN (Next Reel / TikTok)
- *   thumb + middle  → LIKE  (double-tap → likes posts on TikTok/Instagram)
+ *   thumb + index   → SCROLL_DOWN (Next Reel / TikTok video)
+ *   thumb + middle  → LIKE ❤️ (double-tap → likes posts on TikTok/Instagram)
  *   thumb + ring    → LONG_PRESS
- *   thumb + pinky   → SCROLL_UP (Previous Reel)
- *   open palm       → CLICK (all fingers spread)
+ *   thumb + pinky   → SCROLL_UP (Previous Reel / video)
+ *   open palm       → CLICK
  *   closed fist     → BACK
  *
  * Landmark indices (MediaPipe Hands):
@@ -36,6 +38,14 @@ object GestureMapper {
         if (lm.size < 21) return Reading(Action.NONE, 0.5f, 0.5f)
 
         val wrist = lm[0]
+        val middleMcp = lm[9]
+        // Palm size reference (wrist to middle MCP) makes detection invariant to camera distance
+        val palmSize = dist(wrist, middleMcp).coerceIn(0.12f, 0.60f)
+
+        // Scale the pinch threshold with the hand size (default factor ~0.38 of palm size)
+        val sensitivityFactor = (pinchThreshold / 0.065f).coerceIn(0.6f, 2.0f)
+        val effectiveThreshold = palmSize * 0.38f * sensitivityFactor
+
         fun extended(tip: Int, pip: Int): Boolean =
             dist(wrist, lm[tip]) > dist(wrist, lm[pip]) * 1.10f
 
@@ -52,39 +62,51 @@ object GestureMapper {
         val cursorX = lm[8].x()
         val cursorY = lm[8].y()
 
-        val thumb = lm[4]
-        val dIndex = dist(thumb, lm[8])
-        val dMiddle = dist(thumb, lm[12])
-        val dRing = dist(thumb, lm[16])
-        val dPinky = dist(thumb, lm[20])
+        val thumbTip = lm[4]
+        val thumbIp = lm[3]
 
-        val dists = listOf(
-            Pair(Action.SCROLL_DOWN, dIndex),
-            Pair(Action.LIKE, dMiddle),
-            Pair(Action.LONG_PRESS, dRing),
-            Pair(Action.SCROLL_UP, dPinky)
+        // Multi-point proximity checks (finger tip OR upper joint touching thumb tip OR thumb joint)
+        val dIndex = min(dist(thumbTip, lm[8]), dist(thumbTip, lm[7]))
+        val dMiddle = minOf(
+            dist(thumbTip, lm[12]),
+            dist(thumbTip, lm[11]),
+            dist(thumbIp, lm[12])
         )
-        val nearestPair = dists.minByOrNull { it.second } ?: Pair(Action.NONE, 1.0f)
-        val nearestDist = nearestPair.second
+        val dRing = min(dist(thumbTip, lm[16]), dist(thumbTip, lm[15]))
+        val dPinky = min(dist(thumbTip, lm[20]), dist(thumbTip, lm[19]))
 
-        // Pinch is valid when the closest fingertip to thumb is within threshold.
-        // We ensure generous tolerance for LIKE (thumb+middle) even if index finger is nearby.
-        val isPinch = nearestDist < pinchThreshold
+        // Check specifically for LIKE: thumb contacting middle finger
+        val isMiddlePinch = dMiddle < effectiveThreshold && dMiddle < dRing && dMiddle < dPinky &&
+            (dMiddle <= dIndex * 1.20f || !isMiddleExtended)
+
+        // Check for Index Pinch (Scroll Down)
+        val isIndexPinch = dIndex < effectiveThreshold && dIndex < dRing && dIndex < dPinky && !isMiddlePinch
+
+        // Check for Pinky Pinch (Scroll Up)
+        val isPinkyPinch = dPinky < effectiveThreshold && dPinky < dIndex && dPinky < dMiddle
+
+        // Check for Ring Pinch (Long Press)
+        val isRingPinch = dRing < effectiveThreshold && dRing < dIndex && dRing < dPinky && !isMiddlePinch
 
         val action = when {
-            isPinch -> nearestPair.first
-            // Fist: all fingers closed
+            isMiddlePinch -> Action.LIKE
+            isIndexPinch -> Action.SCROLL_DOWN
+            isPinkyPinch -> Action.SCROLL_UP
+            isRingPinch -> Action.LONG_PRESS
+            // Closed fist
             extendedCount == 0 -> Action.BACK
-            // Open palm: all 4 main fingers extended and no pinch
+            // Open palm (all fingers spread out, no pinch)
             extendedCount >= 4 -> Action.CLICK
-            // Pointing or neutral hand: smooth cursor move
+            // Default smooth pointer movement
             else -> Action.MOVE
         }
 
+        val nearestDist = minOf(dIndex, dMiddle, dRing, dPinky)
         return Reading(action, cursorX, cursorY, nearestDist)
     }
 
     private fun dist(a: NormalizedLandmark, b: NormalizedLandmark): Float =
         hypot((a.x() - b.x()).toDouble(), (a.y() - b.y()).toDouble()).toFloat()
 }
+
 
