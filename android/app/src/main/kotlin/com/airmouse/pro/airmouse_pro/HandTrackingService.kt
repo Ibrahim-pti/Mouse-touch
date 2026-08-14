@@ -78,6 +78,8 @@ class HandTrackingService : Service(), LifecycleOwner {
     private var lastScroll = 0L
     private var lastBack = 0L
     private var lastLike = 0L
+    private var lastClick = 0L
+    private var lastPinchReleaseTime = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -109,7 +111,7 @@ class HandTrackingService : Service(), LifecycleOwner {
 
         overlay.setSizeDp(Prefs.getFloat(this, Prefs.KEY_CURSOR_SIZE, 30f))
         overlay.show()
-        overlay.setActive(false)
+        overlay.setAction(GestureMapper.Action.NONE)
 
         helper = HandLandmarkerHelper(
             context = this,
@@ -185,27 +187,48 @@ class HandTrackingService : Service(), LifecycleOwner {
         }
     }
 
+    private fun isPinchAction(action: GestureMapper.Action): Boolean =
+        action == GestureMapper.Action.SCROLL_DOWN ||
+            action == GestureMapper.Action.SCROLL_UP ||
+            action == GestureMapper.Action.LIKE ||
+            action == GestureMapper.Action.LONG_PRESS
+
     private fun onHand(result: HandLandmarkerResult) {
         if (result.landmarks().isEmpty()) {
             lastAction = GestureMapper.Action.NONE
             hasCursor = false
-            overlay.setActive(false)
+            overlay.setAction(GestureMapper.Action.NONE)
             return
         }
 
-        val pinchThreshold = Prefs.getFloat(this, Prefs.KEY_PINCH, 0.06f)
+        val pinchThreshold = Prefs.getFloat(this, Prefs.KEY_PINCH, 0.065f)
         val r = GestureMapper.analyse(result.landmarks()[0], pinchThreshold)
         moveCursor(r.cursorX, r.cursorY)
 
         val now = SystemClock.uptimeMillis()
-        when (r.action) {
+
+        // Detect when user releases a pinch (e.g. after liking or scrolling).
+        // Opening fingers back up often looks like an open palm (CLICK) or fist (BACK)
+        // for a few frames. We enforce a 380ms cool-down to eliminate accidental clicks!
+        if (isPinchAction(lastAction) && !isPinchAction(r.action)) {
+            lastPinchReleaseTime = now
+        }
+        val isPostPinchCooldown = now - lastPinchReleaseTime < 380L
+
+        var effectiveAction = r.action
+        if (isPostPinchCooldown && (effectiveAction == GestureMapper.Action.CLICK || effectiveAction == GestureMapper.Action.BACK)) {
+            effectiveAction = GestureMapper.Action.MOVE
+        }
+
+        when (effectiveAction) {
             GestureMapper.Action.SCROLL_DOWN -> doScroll(down = true, now = now)
             GestureMapper.Action.SCROLL_UP -> doScroll(down = false, now = now)
             GestureMapper.Action.LIKE -> {
                 if (lastAction != GestureMapper.Action.LIKE && now - lastLike >= LIKE_COOLDOWN) {
                     GestureAccessibilityService.doubleTap(curX, curY)
+                    overlay.triggerLikeEffect()
                     lastLike = now
-                    buzz(45)
+                    buzz(55)
                 }
             }
             GestureMapper.Action.LONG_PRESS -> {
@@ -215,9 +238,11 @@ class HandTrackingService : Service(), LifecycleOwner {
                 }
             }
             GestureMapper.Action.CLICK -> {
-                if (lastAction != GestureMapper.Action.CLICK) {
+                if (lastAction != GestureMapper.Action.CLICK && now - lastClick >= 600L) {
                     GestureAccessibilityService.tap(curX, curY)
-                    buzz(22)
+                    overlay.triggerClickEffect()
+                    lastClick = now
+                    buzz(25)
                 }
             }
             GestureMapper.Action.BACK -> {
@@ -230,11 +255,8 @@ class HandTrackingService : Service(), LifecycleOwner {
             else -> {}
         }
 
-        overlay.setActive(
-            r.action != GestureMapper.Action.MOVE &&
-                r.action != GestureMapper.Action.NONE
-        )
-        lastAction = r.action
+        overlay.setAction(effectiveAction)
+        lastAction = effectiveAction
     }
 
     /** Hold the pinch to keep scrolling: fires a swipe every [SCROLL_INTERVAL]. */
@@ -244,17 +266,22 @@ class HandTrackingService : Service(), LifecycleOwner {
         val first = lastAction != current
         if (!first && now - lastScroll < SCROLL_INTERVAL) return
 
-        val speed = Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.45f)
+        val speed = Prefs.getFloat(this, Prefs.KEY_SCROLL_SPEED, 0.48f)
         val cx = screenW / 2f
-        val amount = screenH * speed
+        val amount = (screenH * speed).coerceIn(screenH * 0.30f, screenH * 0.70f)
         if (down) {
-            // advance content: swipe finger up
-            GestureAccessibilityService.swipe(cx, screenH * 0.68f, cx, screenH * 0.68f - amount, 240)
+            // Next Reel / TikTok video: snappy upward fling
+            val startY = screenH * 0.72f
+            val endY = (startY - amount).coerceAtLeast(screenH * 0.15f)
+            GestureAccessibilityService.swipe(cx, startY, cx, endY, 190)
         } else {
-            GestureAccessibilityService.swipe(cx, screenH * 0.32f, cx, screenH * 0.32f + amount, 240)
+            // Previous Reel / video: snappy downward fling
+            val startY = screenH * 0.28f
+            val endY = (startY + amount).coerceAtMost(screenH * 0.85f)
+            GestureAccessibilityService.swipe(cx, startY, cx, endY, 190)
         }
         lastScroll = now
-        buzz(10)
+        buzz(12)
     }
 
     private fun moveCursor(nx: Float, ny: Float) {
@@ -269,9 +296,25 @@ class HandTrackingService : Service(), LifecycleOwner {
         if (!hasCursor) {
             curX = targetX; curY = targetY; hasCursor = true
         } else {
-            val a = smoothing.coerceIn(0.05f, 0.9f)
-            curX += (targetX - curX) * a
-            curY += (targetY - curY) * a
+            val dx = targetX - curX
+            val dy = targetY - curY
+            val dist = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+
+            // Micro-jitter deadzone to prevent hand tremors
+            if (dist < 2.0f) {
+                overlay.moveTo(curX, curY)
+                return
+            }
+
+            // Adaptive smoothing: ultra-smooth when steady, low-latency when moving fast
+            val dynamicFactor = if (dist > 50f) {
+                (smoothing * 1.4f).coerceAtMost(0.85f)
+            } else {
+                (smoothing * (dist / 50f).coerceIn(0.45f, 1.0f)).coerceIn(0.08f, 0.75f)
+            }
+
+            curX += dx * dynamicFactor
+            curY += dy * dynamicFactor
         }
         overlay.moveTo(curX, curY)
     }

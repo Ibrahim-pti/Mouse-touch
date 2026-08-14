@@ -3,6 +3,8 @@ package com.airmouse.pro.airmouse_pro
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.os.Handler
+import android.os.Looper
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
@@ -10,7 +12,7 @@ import android.view.accessibility.AccessibilityEvent
 /**
  * The only component allowed to actually touch the screen on the user's behalf.
  * [HandTrackingService] computes WHERE and WHAT, then calls these static helpers
- * to dispatch real gestures (tap / long-press / swipe) and global actions
+ * to dispatch real gestures (tap / double-tap / long-press / swipe) and global actions
  * (back / home / recents) over whatever app is in the foreground.
  */
 class GestureAccessibilityService : AccessibilityService() {
@@ -36,6 +38,8 @@ class GestureAccessibilityService : AccessibilityService() {
         fun notifications() = instance?.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
     }
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
@@ -59,27 +63,19 @@ class GestureAccessibilityService : AccessibilityService() {
     private fun dispatchTap(x: Float, y: Float) {
         val px = clampX(x); val py = clampY(y)
         val path = Path().apply { moveTo(px, py) }
-        safeDispatch(GestureDescription.StrokeDescription(path, 0, 60))
+        safeDispatch(GestureDescription.StrokeDescription(path, 0, 45))
     }
 
     private fun dispatchDoubleTap(x: Float, y: Float) {
         val px = clampX(x); val py = clampY(y)
-        // Two quick taps at the same point inside the system double-tap window
-        // → registers as a "like" on TikTok / Instagram / etc.
-        val first = GestureDescription.StrokeDescription(
-            Path().apply { moveTo(px, py) }, 0, 50
-        )
-        val second = GestureDescription.StrokeDescription(
-            Path().apply { moveTo(px, py) }, 150, 50
-        )
-        try {
-            dispatchGesture(
-                GestureDescription.Builder().addStroke(first).addStroke(second).build(),
-                null, null
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "dispatchDoubleTap failed", e)
-        }
+        // First tap
+        dispatchTap(px, py)
+        // Second tap dispatched after 90ms:
+        // This produces two distinct ACTION_DOWN -> ACTION_UP events in the Android
+        // event stream, guaranteeing that TikTok, Instagram, and Reels register a Like (Heart).
+        mainHandler.postDelayed({
+            dispatchTap(px, py)
+        }, 90L)
     }
 
     private fun dispatchLongPress(x: Float, y: Float) {
@@ -94,7 +90,7 @@ class GestureAccessibilityService : AccessibilityService() {
             moveTo(clampX(x1), clampY(y1))
             lineTo(clampX(x2), clampY(y2))
         }
-        safeDispatch(GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(60, 2000)))
+        safeDispatch(GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(50, 2000)))
     }
 
     private fun safeDispatch(stroke: GestureDescription.StrokeDescription) {
@@ -109,3 +105,4 @@ class GestureAccessibilityService : AccessibilityService() {
     private fun clampX(x: Float) = x.coerceIn(1f, metrics.widthPixels - 2f)
     private fun clampY(y: Float) = y.coerceIn(1f, metrics.heightPixels - 2f)
 }
+

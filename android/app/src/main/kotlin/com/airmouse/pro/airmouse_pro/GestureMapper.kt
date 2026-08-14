@@ -10,10 +10,10 @@ import kotlin.math.hypot
  * touching it to a fingertip selects an action.
  *
  *   index fingertip → cursor
- *   thumb + index   → SCROLL_DOWN
+ *   thumb + index   → SCROLL_DOWN (Next Reel / TikTok)
  *   thumb + middle  → LIKE  (double-tap → likes posts on TikTok/Instagram)
  *   thumb + ring    → LONG_PRESS
- *   thumb + pinky   → SCROLL_UP
+ *   thumb + pinky   → SCROLL_UP (Previous Reel)
  *   open palm       → CLICK (all fingers spread)
  *   closed fist     → BACK
  *
@@ -29,6 +29,7 @@ object GestureMapper {
         /** Index-fingertip position, normalised 0..1 in the upright image. */
         val cursorX: Float,
         val cursorY: Float,
+        val pinchDistance: Float = 1.0f
     )
 
     fun analyse(lm: List<NormalizedLandmark>, pinchThreshold: Float): Reading {
@@ -36,12 +37,18 @@ object GestureMapper {
 
         val wrist = lm[0]
         fun extended(tip: Int, pip: Int): Boolean =
-            dist(wrist, lm[tip]) > dist(wrist, lm[pip]) * 1.12f
+            dist(wrist, lm[tip]) > dist(wrist, lm[pip]) * 1.10f
+
+        val isIndexExtended = extended(8, 6)
+        val isMiddleExtended = extended(12, 10)
+        val isRingExtended = extended(16, 14)
+        val isPinkyExtended = extended(20, 18)
 
         val extendedCount = listOf(
-            extended(8, 6), extended(12, 10), extended(16, 14), extended(20, 18)
+            isIndexExtended, isMiddleExtended, isRingExtended, isPinkyExtended
         ).count { it }
 
+        // Cursor position is driven by index fingertip
         val cursorX = lm[8].x()
         val cursorY = lm[8].y()
 
@@ -51,27 +58,33 @@ object GestureMapper {
         val dRing = dist(thumb, lm[16])
         val dPinky = dist(thumb, lm[20])
 
-        val dists = listOf(dIndex, dMiddle, dRing, dPinky)
-        val nearest = dists.min()
-        val second = dists.sorted()[1]
+        val dists = listOf(
+            Pair(Action.SCROLL_DOWN, dIndex),
+            Pair(Action.LIKE, dMiddle),
+            Pair(Action.LONG_PRESS, dRing),
+            Pair(Action.SCROLL_UP, dPinky)
+        )
+        val nearestPair = dists.minByOrNull { it.second } ?: Pair(Action.NONE, 1.0f)
+        val nearestDist = nearestPair.second
 
-        // A deliberate pinch: one fingertip is clearly the closest to the thumb.
-        val isPinch = nearest < pinchThreshold && second >= nearest * 1.8f
+        // Pinch is valid when the closest fingertip to thumb is within threshold.
+        // We ensure generous tolerance for LIKE (thumb+middle) even if index finger is nearby.
+        val isPinch = nearestDist < pinchThreshold
 
         val action = when {
-            isPinch && nearest == dIndex -> Action.SCROLL_DOWN
-            isPinch && nearest == dMiddle -> Action.LIKE
-            isPinch && nearest == dRing -> Action.LONG_PRESS
-            isPinch && nearest == dPinky -> Action.SCROLL_UP
+            isPinch -> nearestPair.first
+            // Fist: all fingers closed
             extendedCount == 0 -> Action.BACK
-            // Open palm (all four fingers spread, no pinch) → single click.
+            // Open palm: all 4 main fingers extended and no pinch
             extendedCount >= 4 -> Action.CLICK
+            // Pointing or neutral hand: smooth cursor move
             else -> Action.MOVE
         }
 
-        return Reading(action, cursorX, cursorY)
+        return Reading(action, cursorX, cursorY, nearestDist)
     }
 
     private fun dist(a: NormalizedLandmark, b: NormalizedLandmark): Float =
         hypot((a.x() - b.x()).toDouble(), (a.y() - b.y()).toDouble()).toFloat()
 }
+
