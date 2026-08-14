@@ -3,6 +3,7 @@ package com.airmouse.pro.airmouse_pro
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
@@ -46,6 +47,10 @@ class GestureAccessibilityService : AccessibilityService() {
         fun home() = instance?.performGlobalAction(GLOBAL_ACTION_HOME)
         fun recents() = instance?.performGlobalAction(GLOBAL_ACTION_RECENTS)
         fun notifications() = instance?.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+        fun screenshot() =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+                instance?.performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
+            else false
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())

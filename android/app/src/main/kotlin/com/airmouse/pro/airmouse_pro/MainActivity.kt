@@ -32,6 +32,15 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
 
+                    "requestMicrophone" -> {
+                        ActivityCompat.requestPermissions(
+                            this,
+                            arrayOf(android.Manifest.permission.RECORD_AUDIO),
+                            103
+                        )
+                        result.success(null)
+                    }
+
                     "requestNotifications" -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             ActivityCompat.requestPermissions(
@@ -99,6 +108,9 @@ class MainActivity : FlutterActivity() {
         "camera" to (ContextCompat.checkSelfPermission(
             this, android.Manifest.permission.CAMERA
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED),
+        "microphone" to (ContextCompat.checkSelfPermission(
+            this, android.Manifest.permission.RECORD_AUDIO
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED),
         "overlay" to Settings.canDrawOverlays(this),
         "accessibility" to (GestureAccessibilityService.isConnected || isAccessibilityEnabled()),
         "notifications" to notificationsAllowed(),
@@ -114,7 +126,8 @@ class MainActivity : FlutterActivity() {
         Prefs.KEY_MIRROR to Prefs.getBool(this, Prefs.KEY_MIRROR, true),
         Prefs.KEY_HAPTICS to Prefs.getBool(this, Prefs.KEY_HAPTICS, true),
         Prefs.KEY_BATTERY_SAVER to Prefs.getBool(this, Prefs.KEY_BATTERY_SAVER, true),
-        Prefs.KEY_CONTROL_MODE to Prefs.getInt(this, Prefs.KEY_CONTROL_MODE, Prefs.MODE_BOTH)
+        Prefs.KEY_CONTROL_MODE to Prefs.getInt(this, Prefs.KEY_CONTROL_MODE, Prefs.MODE_BOTH),
+        Prefs.KEY_VOICE_CONTROL to Prefs.getBool(this, Prefs.KEY_VOICE_CONTROL, true)
     )
 
     private fun notificationsAllowed(): Boolean =

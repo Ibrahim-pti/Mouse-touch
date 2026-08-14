@@ -26,6 +26,7 @@ class NativeBridge {
       _channel.invokeMethod('setPref', {'key': key, 'value': value});
 
   Future<void> requestCamera() => _channel.invokeMethod('requestCamera');
+  Future<void> requestMicrophone() => _channel.invokeMethod('requestMicrophone');
   Future<void> requestNotifications() =>
       _channel.invokeMethod('requestNotifications');
   Future<void> openOverlaySettings() =>
@@ -41,6 +42,7 @@ class NativeBridge {
 
 class AppStatus {
   final bool camera;
+  final bool microphone;
   final bool overlay;
   final bool accessibility;
   final bool notifications;
@@ -48,6 +50,7 @@ class AppStatus {
 
   const AppStatus({
     required this.camera,
+    required this.microphone,
     required this.overlay,
     required this.accessibility,
     required this.notifications,
@@ -58,6 +61,7 @@ class AppStatus {
 
   factory AppStatus.fromMap(Map<String, dynamic> m) => AppStatus(
         camera: m['camera'] == true,
+        microphone: m['microphone'] == true,
         overlay: m['overlay'] == true,
         accessibility: m['accessibility'] == true,
         notifications: m['notifications'] == true,
@@ -66,6 +70,7 @@ class AppStatus {
 
   static const empty = AppStatus(
     camera: false,
+    microphone: false,
     overlay: false,
     accessibility: false,
     notifications: false,

@@ -19,6 +19,7 @@ object Prefs {
     const val KEY_SCROLL_SPEED = "scroll_speed"      // swipe distance factor
     const val KEY_BATTERY_SAVER = "battery_saver"    // auto low-power frame throttling when idle
     const val KEY_CONTROL_MODE = "control_mode"      // 0 = Hand, 1 = Eye, 2 = Both
+    const val KEY_VOICE_CONTROL = "voice_control"    // voice command assistant enabled
 
     const val MODE_HAND = 0
     const val MODE_EYE = 1
