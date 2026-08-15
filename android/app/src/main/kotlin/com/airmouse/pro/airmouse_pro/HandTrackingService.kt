@@ -302,14 +302,19 @@ class HandTrackingService : Service(), LifecycleOwner {
         }
 
         val mirror = Prefs.getBool(this, Prefs.KEY_MIRROR, true)
-        val rawLeftScore = (blinkLeft + squintLeft * 0.30f).coerceAtLeast(if (leftEar < 0.17f) 0.85f else 0f)
-        val rawRightScore = (blinkRight + squintRight * 0.30f).coerceAtLeast(if (rightEar < 0.17f) 0.85f else 0f)
 
-        // In a selfie mirror reflection, user's real left eye is on the right side of the frame
-        val userLeftEye = if (mirror) rawRightScore else rawLeftScore
-        val userRightEye = if (mirror) rawLeftScore else rawRightScore
+        // Symmetrical mirroring: maps camera pixels to user's real physical eyes
+        val myLeftEyeBlend = if (mirror) blinkRight else blinkLeft
+        val myRightEyeBlend = if (mirror) blinkLeft else blinkRight
+        val myLeftSquint = if (mirror) squintRight else squintLeft
+        val myRightSquint = if (mirror) squintLeft else squintRight
+        val myLeftEar = if (mirror) rightEar else leftEar
+        val myRightEar = if (mirror) leftEar else rightEar
 
-        // Check for long-hold pause toggle (only after holding closed for > 1.2s)
+        val myLeftScore = myLeftEyeBlend + myLeftSquint * 0.25f
+        val myRightScore = myRightEyeBlend + myRightSquint * 0.25f
+
+        // Check for long-hold pause toggle (only after holding both eyes closed for > 1.2s)
         val bothClosed = (blinkLeft > 0.60f && blinkRight > 0.60f) || (leftEar < 0.14f && rightEar < 0.14f)
         if (bothClosed) {
             if (doubleBlinkStartTime == 0L) {
@@ -327,34 +332,36 @@ class HandTrackingService : Service(), LifecycleOwner {
             doubleBlinkStartTime = 0L
         }
 
-        // Intentional Single-Eye Wink:
-        // Closed eye must be firmly shut (> 0.52f or EAR < 0.16) while other eye is clearly OPEN (< 0.35f and EAR > 0.20)
-        val isLeftClosed = (userLeftEye > 0.52f && userRightEye < 0.35f) || (leftEar < 0.16f && rightEar > 0.20f)
-        val isRightClosed = (userRightEye > 0.52f && userLeftEye < 0.35f) || (rightEar < 0.16f && leftEar > 0.20f)
+        if (isTrackingPaused) return
 
-        // ⚡ Rising-Edge Trigger: Triggers IMMEDIATELY on the very first frame of closing the eye!
-        if (isLeftClosed && !wasLeftEyeClosed && now - lastEyeActionTime > eyeCooldown) {
+        val isLeftWink = (myLeftScore > 0.45f && myRightScore < 0.32f) || (myLeftEar < 0.16f && myRightEar > 0.20f)
+        val isRightWink = (myRightScore > 0.45f && myLeftScore < 0.32f) || (myRightEar < 0.16f && myLeftEar > 0.20f)
+
+        // ⚡ INSTANT SCROLL DOWN -> NEXT VIDEO ⬇️ (User winked LEFT eye)
+        if (isLeftWink && !wasLeftEyeClosed && now - lastEyeActionTime > 250L) {
             val cx = screenW / 2f
-            val startY = screenH * 0.78f
-            val endY = screenH * 0.22f
-            GestureAccessibilityService.swipe(cx, startY, cx, endY, 130L)
+            val startY = screenH * 0.82f
+            val endY = screenH * 0.18f
+            GestureAccessibilityService.swipe(cx, startY, cx, endY, 75L)
 
             lastEyeActionTime = now
             buzz(45L)
-            Log.i(TAG, "⚡ INTENTIONAL LEFT EYE WINK -> SCROLL DOWN ⬇️")
-        } else if (isRightClosed && !wasRightEyeClosed && now - lastEyeActionTime > eyeCooldown) {
+            Log.i(TAG, "⚡ INSTANT LEFT EYE WINK -> NEXT VIDEO ⬇️ (Left=$myLeftScore, Right=$myRightScore)")
+        }
+        // ⚡ INSTANT SCROLL UP -> PREVIOUS VIDEO ⬆️ (User winked RIGHT eye)
+        else if (isRightWink && !wasRightEyeClosed && now - lastEyeActionTime > 250L) {
             val cx = screenW / 2f
-            val startY = screenH * 0.22f
-            val endY = screenH * 0.78f
-            GestureAccessibilityService.swipe(cx, startY, cx, endY, 130L)
+            val startY = screenH * 0.18f
+            val endY = screenH * 0.82f
+            GestureAccessibilityService.swipe(cx, startY, cx, endY, 75L)
 
             lastEyeActionTime = now
             buzz(45L)
-            Log.i(TAG, "⚡ INTENTIONAL RIGHT EYE WINK -> SCROLL UP ⬆️")
+            Log.i(TAG, "⚡ INSTANT RIGHT EYE WINK -> PREVIOUS VIDEO ⬆️ (Left=$myLeftScore, Right=$myRightScore)")
         }
 
-        wasLeftEyeClosed = isLeftClosed
-        wasRightEyeClosed = isRightClosed
+        wasLeftEyeClosed = isLeftWink
+        wasRightEyeClosed = isRightWink
     }
 
     // ---------------------------------------------------------------- hand gestures
